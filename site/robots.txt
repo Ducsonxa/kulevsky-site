@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /send.php
+Disallow: /config.php
+
+Sitemap: https://kulevsky.ru/sitemap.xml

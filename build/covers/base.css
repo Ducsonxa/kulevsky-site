@@ -1,0 +1,7 @@
+*{margin:0;box-sizing:border-box}
+body{width:1200px;height:675px;overflow:hidden;background:#0f0f11;color:#f5f2ec;font-family:"PT Serif",Georgia,serif;position:relative}
+.sans{font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+.tag{position:absolute;left:72px;top:64px;font:600 20px/1 system-ui,Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#e0505a}
+.foot{position:absolute;left:72px;bottom:56px;font:500 20px/1 system-ui,Arial,sans-serif;color:#8d8983;letter-spacing:.04em}
+.bar{position:absolute;left:0;bottom:0;height:10px;width:100%;background:#a3141d}
+.grain{position:absolute;inset:0;background:radial-gradient(1200px 600px at 85% 20%,rgba(163,20,29,.22),transparent 60%),radial-gradient(800px 500px at 0% 100%,rgba(255,255,255,.05),transparent 60%)}
