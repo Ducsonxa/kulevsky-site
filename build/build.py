@@ -5,7 +5,7 @@ from data import *
 import os
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'site')
 TODAY = datetime.date.today().isoformat()
-IMGV = '6'  # меняйте при замене картинок с тем же именем
+IMGV = '7'  # меняйте при замене картинок с тем же именем
 E = html.escape
 
 ICON_PHONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>'
@@ -34,7 +34,7 @@ def head(title, desc, path, og_type="website", extra=""):
 <link rel="icon" href="/favicon.ico?v=2" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32x32.png?v=2">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=2">
-<link rel="stylesheet" href="/assets/css/style.css?v=9">
+<link rel="stylesheet" href="/assets/css/style.css?v=10">
 {extra}
 </head>
 <body>
@@ -119,6 +119,7 @@ for c in CASES:
     if sl in CASE_SLUG.values() and court_of(c): sl = base+'-'+translit(court_of(c).split()[0])
     while sl in CASE_SLUG.values(): sl = f'{base}-{n}'; n += 1
     CASE_SLUG[c[2]+c[3]] = sl
+CASE_PHOTOS={'Первое в России дело о продаже каршеринговых аккаунтов':('karshering-sud-2020','Адвокат Кулевский в Приморском районном суде Санкт-Петербурга в день рассмотрения дела, 27 августа 2020 года',480,803)}
 def case_url(c): return f'/praktika/{CASE_SLUG[c[2]+c[3]]}/'
 def case_html(c):
     cat,img,title,text,links = c
@@ -489,6 +490,7 @@ for c in CASES:
   <p>{E(text)}</p>
   {('<p class="meta-line">'+E(meta)+'</p>') if meta else ''}
   {('<h2>Подробности</h2>'+''.join('<p>'+E(x)+'</p>' for x in det)) if det else ''}
+  {(lambda ph: f'<figure class="case-photo">{pic("/assets/img/cases/"+ph[0], ph[1], w=ph[2], h=ph[3])}<figcaption>{E(ph[1])}</figcaption></figure>' if ph else '')(CASE_PHOTOS.get(title))}
   <h2>Документы для проверки</h2>
   <ul>{ls}</ul>
   {('<h2>Что важно знать</h2>'+mm) if mm else ''}
@@ -526,7 +528,7 @@ write('/praktika/', head('Судебная практика адвоката К�
 ''' + contacts_section() + foot())
 
 # ---------- об адвокате ----------
-GAL=[('femida-nevsky-2015','Фемида, Невский районный суд, 2015'),('femida-nevsky-2016','Фемида, Невский районный суд, 2016'),('femida-9aas','Фемида, Девятый арбитражный апелляционный суд'),('gorsud','Санкт-Петербургский городской суд'),('nevsky-sud','Невский районный суд Санкт-Петербурга'),('udostoverenie','Удостоверение адвоката')]
+GAL=[('femida-nevsky-2015','Фемида, Невский районный суд, 2015'),('femida-nevsky-2016','Фемида, Невский районный суд, 2016'),('femida-9aas','Фемида, Девятый арбитражный апелляционный суд'),('gorsud','Санкт-Петербургский городской суд'),('femida-oblsud','Фемида, Ленинградский областной суд, 2023'),('oblsud-zal','Ленинградский областной суд, 2024'),('oblsud','Ленинградский областной суд, 2023'),('nevsky-sud','Невский районный суд Санкт-Петербурга'),('udostoverenie','Удостоверение адвоката')]
 GALLERY=''.join(f'<figure>{pic("/assets/img/gallery/"+n, c, w=600, h=600)}<figcaption>{E(c)}</figcaption></figure>' for n,c in GAL)
 TOP = [c for c in CASES if any(k in c[2] for k in ('7 лет вместо','госизмен','каршеринг','условно-досрочн','Апелляция взыскала'))][:5]
 person_ld = {"@context":"https://schema.org","@type":"ProfilePage","mainEntity":{"@type":"Person","name":"Кулевский Константин Юрьевич","jobTitle":"Адвокат","identifier":"Реестровый номер "+REG_NUM,
@@ -555,6 +557,7 @@ write('/ob-advokate/', head('Адвокат Кулевский Констант�
    <li><b>Кабинет</b><span>Адвокатский кабинет с 2021 года, <a href="{REG_CAB}" target="_blank" rel="noopener">реестр адвокатских образований</a></span></li>
    <li><b>Где работаю</b><span>Суды Санкт-Петербурга и Ленинградской области, следственные органы, апелляция и кассация</span></li>
   </ul>
+  <figure class="about__event">{pic("/assets/img/advokat-100let","Адвокат Кулевский на выставке к 100-летию Ленинградско-Петербургской адвокатуры", w=600, h=724)}<figcaption>На выставке к 100-летию Ленинградско-Петербургской адвокатуры, 2023</figcaption></figure>
  </div>
 </div></section>
 <section class="section section--alt"><div class="wrap">
