@@ -31,17 +31,17 @@ def head(title, desc, path, og_type="website", extra=""):
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{SITE}/assets/img/og.jpg">
 <meta name="theme-color" content="#0f0f11">
-<link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32x32.png">
-<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="/assets/css/style.css?v=7">
+<link rel="icon" href="/favicon.ico?v=2" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32x32.png?v=2">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=2">
+<link rel="stylesheet" href="/assets/css/style.css?v=8">
 {extra}
 </head>
 <body>
 <a class="skip" href="#main">Перейти к содержанию</a>
 <header class="header">
  <div class="wrap header__in">
-  <a class="logo" href="/" aria-label="На главную"><b>Адвокат Кулевский</b><span>Адвокатский кабинет · Санкт-Петербург</span></a>
+  <a class="logo" href="/" aria-label="Адвокат Кулевский — на главную"><span class="logo__mark" aria-hidden="true">К</span><span class="logo__txt"><b>КУЛЕВСКИЙ</b><span>Адвокат · Санкт-Петербург</span></span></a>
   <nav class="nav" aria-label="Основное меню">{''.join(f'<a href="{h}">{t}</a>' for h,t in NAV)}</nav>
   <a class="header__phone" href="tel:{PHONE_RAW}">{PHONE}</a>
   <a class="btn btn--accent" href="/#contacts">Оставить заявку</a>
