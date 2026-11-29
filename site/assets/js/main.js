@@ -10,7 +10,7 @@
     h.querySelectorAll('.nav a').forEach(function(a){a.addEventListener('click',function(){h.classList.remove('open');b.setAttribute('aria-expanded','false');});});}
 
   // Фильтр практики
-  var fb=d.querySelectorAll('.filters button'), cases=d.querySelectorAll('.case'), more=d.querySelector('.cases__more button'), LIMIT=9, expanded=false;
+  var fb=d.querySelectorAll('.filters button'), cases=d.querySelectorAll('.case'), more=d.querySelector('.cases__more button'), LIMIT=9, expanded=!!d.querySelector('.cases[data-all]');
   function apply(cat){
     var n=0;
     cases.forEach(function(el){
@@ -79,7 +79,22 @@
   // Появление блоков при прокрутке
   if('IntersectionObserver' in window){
     var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{rootMargin:'0px 0px -8% 0px'});
-    d.querySelectorAll('.card,.step,.post,.price,.fact,.faq details').forEach(function(el){el.classList.add('reveal');io.observe(el);});
+    d.querySelectorAll('.card,.step,.post,.price,.fact,.faq details,.now__card').forEach(function(el){el.classList.add('reveal');io.observe(el);});
+  }
+
+  // Счётчики в блоке фактов
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!reduce&&'IntersectionObserver' in window){
+    var co=new IntersectionObserver(function(es){es.forEach(function(e){
+      if(!e.isIntersecting)return; co.unobserve(e.target);
+      var el=e.target, txt=el.textContent, m=txt.match(/\d+/); if(!m)return;
+      var end=+m[0]; if(end>=1000||end<2)return;
+      var t0=null, dur=1100;
+      function step(t){if(!t0)t0=t; var k=Math.min(1,(t-t0)/dur); k=1-Math.pow(1-k,3);
+        el.textContent=txt.replace(m[0],Math.round(end*k)); if(k<1)requestAnimationFrame(step);}
+      requestAnimationFrame(step);
+    });},{threshold:.6});
+    d.querySelectorAll('.fact b').forEach(function(b){co.observe(b);});
   }
 
   // Cookie и Яндекс.Метрика — только после согласия

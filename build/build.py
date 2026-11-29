@@ -1,11 +1,9 @@
 # -*- coding: utf-8 -*-
 import os, re, json, html, datetime
-from bs4 import BeautifulSoup
 from data import *
 
 import os
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'site')
-OLD = '/home/claude/old'
 TODAY = datetime.date.today().isoformat()
 IMGV = '4'  # меняйте при замене картинок с тем же именем
 E = html.escape
@@ -13,7 +11,7 @@ E = html.escape
 ICON_PHONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>'
 ICON_TG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.7 19.5c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.2l-4.8-1.5c-1-.3-1-1 .2-1.5L20.6 3c.9-.3 1.6.2 1.3 1.3z"/></svg>'
 
-NAV = [("/#services","Услуги"),("/#about","Об адвокате"),("/#practice","Практика"),("/#media","В СМИ"),("/articles/","Статьи"),("/#contacts","Контакты")]
+NAV = [("/#services","Услуги"),("/ob-advokate/","Об адвокате"),("/praktika/","Практика"),("/#media","В СМИ"),("/articles/","Статьи"),("/#contacts","Контакты")]
 
 def head(title, desc, path, og_type="website", extra=""):
     url = SITE + path
@@ -36,7 +34,7 @@ def head(title, desc, path, og_type="website", extra=""):
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32x32.png">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="/assets/css/style.css?v=4">
+<link rel="stylesheet" href="/assets/css/style.css?v=5">
 {extra}
 </head>
 <body>
@@ -89,7 +87,7 @@ def foot():
  <button class="btn btn--accent" data-ok>Принять</button>
  <button class="btn btn--line" data-no>Отклонить</button>
 </div>
-<script src="/assets/js/main.js?v=3" defer></script>
+<script src="/assets/js/main.js?v=4" defer></script>
 </body>
 </html>
 '''
@@ -101,13 +99,34 @@ def pic(src, alt, cls="", lazy=True, w=None, h=None):
 LABEL = {c[2]+c[3]: l for c,l in zip(CASES, CASE_LABELS)}
 PHOTOS = ['c12','c17','c14','c13','c09','c18','c11','c10','c15','c19']
 PHOTO = {c[2]+c[3]: c[1] for c in CASES}
+TR = dict(zip('абвгдеёжзийклмнопрстуфхцчшщъыьэюя','a b v g d e e zh z i y k l m n o p r s t u f kh ts ch sh shch - y - e yu ya'.split()))
+def translit(t):
+    t=''.join(TR.get(ch,ch) for ch in t.lower().replace('-',' ')).replace('-','')
+    t=re.sub(r'[^a-z0-9]+','-',t).strip('-')
+    return '-'.join(t.split('-')[:8])
+COURTS = {'lnn.spb':'Ленинский районный суд Санкт-Петербурга','msk.spb':'Московский районный суд Санкт-Петербурга','nvs.spb':'Невский районный суд Санкт-Петербурга',
+ 'vos.spb':'Василеостровский районный суд Санкт-Петербурга','ksl.spb':'Красносельский районный суд Санкт-Петербурга','kln.spb':'Калининский районный суд Санкт-Петербурга',
+ 'primorsky.spb':'Приморский районный суд Санкт-Петербурга','sankt-peterburgsky.spb':'Санкт-Петербургский городской суд','oblsud.lo':'Ленинградский областной суд',
+ 'kad.arbitr':'Арбитражный суд города Санкт-Петербурга и Ленинградской области','jSCNddu8rDgv':'Гатчинский городской суд Ленинградской области','fontanka.ru':'1-й Западный окружной военный суд'}
+def court_of(c):
+    for u in [u for _,u in c[4]]:
+        for k,v in COURTS.items():
+            if k in u: return v
+    return ''
+CASE_SLUG = {}
+for c in CASES:
+    base = translit(c[2]); sl = base; n = 2
+    if sl in CASE_SLUG.values() and court_of(c): sl = base+'-'+translit(court_of(c).split()[0])
+    while sl in CASE_SLUG.values(): sl = f'{base}-{n}'; n += 1
+    CASE_SLUG[c[2]+c[3]] = sl
+def case_url(c): return f'/praktika/{CASE_SLUG[c[2]+c[3]]}/'
 def case_html(c):
     cat,img,title,text,links = c
     label = LABEL[title+text]
     ls = ''.join(f'<a href="{E(u)}" target="_blank" rel="noopener nofollow">{E(t)} ↗</a>' for t,u in links)
     return f'''<article class="case" data-cat="{cat}">
- <div class="case__head">{pic("/assets/img/cases/"+PHOTO[title+text], "", w=720, h=400)}<span class="case__tag">{CAT[cat]}</span><b>{E(label)}</b></div>
- <div class="case__body"><h3>{E(title)}</h3><p>{E(text)}</p><div class="case__links">{ls}</div></div>
+ <a class="case__head" href="{case_url(c)}" tabindex="-1" aria-hidden="true">{pic("/assets/img/cases/"+PHOTO[title+text], "", w=720, h=400)}<span class="case__tag">{CAT[cat]}</span><b>{E(label)}</b></a>
+ <div class="case__body"><h3><a href="{case_url(c)}">{E(title)}</a></h3><p>{E(text)}</p><div class="case__links"><a class="case__page" href="{case_url(c)}">О деле →</a>{ls}</div></div>
 </article>'''
 
 def form_html(idp="f1"):
@@ -195,36 +214,6 @@ ARTS = [
 ]
 PREVIEW = {s:i for s,i,_ in ARTS}
 
-def parse_article(slug):
-    s = BeautifulSoup(open(f'{OLD}/{slug}/index.html',encoding='utf-8').read(),'html.parser')
-    desc = s.find('meta',attrs={'name':'description'})['content']
-    title = s.title.string.split(' - ')[0].strip()
-    for t in s(['script','style','header','nav']): t.decompose()
-    lines = s.body.get_text('\n',strip=True).split('Контакты\nАдрес')[0].split('\n')
-    lines = [l.strip() for l in lines if l.strip() and l not in ('Оставить заявку',) and not l.startswith('Создано при помощи')]
-    h1 = lines[0].strip('«»"')
-    body=[]; lst=None
-    for l in lines[1:]:
-        m_ul = l.startswith('- ')
-        m_ol = re.match(r'^\d\.\s',l)
-        if m_ul or m_ol:
-            tag='ul' if m_ul else 'ol'
-            if lst!=tag:
-                if lst: body.append(f'</{lst}>')
-                body.append(f'<{tag}>'); lst=tag
-            txt = l[2:] if m_ul else l[3:]
-            parts = txt.split('. ',1)
-            if m_ol and len(parts)==2 and len(parts[0])<70: txt=f'<b>{E(parts[0])}.</b> {E(parts[1])}'
-            else: txt=E(txt)
-            body.append(f'<li>{txt}</li>'); continue
-        if lst: body.append(f'</{lst}>'); lst=None
-        if len(l)<90 and not l.endswith(('.', ':', '!')) or (len(l)<90 and l.endswith('?')):
-            body.append(f'<h2>{E(l)}</h2>')
-        else:
-            body.append(f'<p>{E(l)}</p>')
-    if lst: body.append(f'</{lst}>')
-    return title, h1, desc, '\n'.join(body)
-
 from articles import ARTICLES, UPDATED
 SVC_TITLES = {s["slug"]: s["title"] for s in SERVICES}
 SVC_TITLES.update({x["slug"]: x["h1"] for x in SITUATIONS})
@@ -236,7 +225,7 @@ for A in ARTICLES:
     ld = [{"@context":"https://schema.org","@type":"Article","headline":h1,"description":desc,
           "author":{"@type":"Person","name":"Кулевский Константин Юрьевич","jobTitle":"Адвокат","identifier":"Реестровый номер "+REG_NUM},
           "publisher":{"@type":"Organization","name":"Адвокатский кабинет Кулевского К.Ю."},
-          "dateModified":"2026-11-29","mainEntityOfPage":f"{SITE}/{slug}/","image":f"{SITE}/assets/img/{img}.jpg","inLanguage":"ru"}]
+          "dateModified":"-".join(reversed(UPDATED.split("."))),"mainEntityOfPage":f"{SITE}/{slug}/","image":f"{SITE}/assets/img/{img}.jpg","inLanguage":"ru"}]
     rel_links = ''.join(f'<a href="/{s}/">{E(SVC_TITLES[s])} →</a>' for s in A["services"] if s in SVC_TITLES)
     write(f'/{slug}/', head(f'{A["title"]} — адвокат Кулевский К.Ю.', desc, f'/{slug}/', "article", jsonld(ld)) + f'''
 <section class="page-head"><div class="wrap">
@@ -333,6 +322,12 @@ for x in SITUATIONS:
 <section class="section section--alt"><div class="wrap"><span class="eyebrow">Практика</span><h2>Примеры дел</h2><div class="cases" style="margin-top:30px">{''.join(case_html(c) for c in cs)}</div><div class="cases__more"><a class="btn btn--line" href="/#practice">Вся практика</a></div></div></section>
 ''' + contacts_section() + foot())
 
+STEPS_HTML = f''' <div class="steps">
+  <div class="step">{STEP_ICONS[0]}<h3>Обращение</h3><p>Звонок, сообщение в Telegram или заявка на сайте. Коротко обсуждаем ситуацию и срочность.</p></div>
+  <div class="step">{STEP_ICONS[1]}<h3>Консультация</h3><p>Изучаю документы и обстоятельства, оцениваю риски и возможные варианты.</p></div>
+  <div class="step">{STEP_ICONS[2]}<h3>Соглашение</h3><p>Заключаем письменное соглашение: объём работы, стоимость и порядок оплаты.</p></div>
+  <div class="step">{STEP_ICONS[3]}<h3>Работа по делу</h3><p>Веду дело лично и держу вас в курсе каждого процессуального шага.</p></div>
+ </div>'''
 # ---------- главная ----------
 cards = ''.join(f'''<a class="card" href="/{s["slug"]}/">{ICONS.get(s["slug"],"")}<div class="card__num">{s["num"]}</div><h3>{E(s["title"])}</h3><p>{E(s["short"])}</p><ul>{''.join(f"<li>{E(b)}</li>" for b in s["bullets"])}</ul><span class="card__more">Подробнее →</span></a>''' for s in SERVICES)
 faq_html = ''.join(f'<details><summary>{E(q)}</summary><p>{E(a)}</p></details>' for q,a in FAQ)
@@ -357,6 +352,14 @@ write('/', head('Адвокат в Санкт-Петербурге — Куле�
 <section class="urgent"><div class="wrap urgent__in">
  <p><b>Задержали близкого человека или идёт обыск?</b> Звоните сразу — выезд адвоката от 25 000 ₽.</p>
  <a class="btn btn--accent" href="tel:{PHONE_RAW}">{ICON_PHONE} {PHONE}</a>
+</div></section>
+<section class="now"><div class="wrap">
+ <span class="eyebrow">Что делать прямо сейчас</span>
+ <div class="now__grid">
+  <a class="now__card" href="/zaderzhali-rodstvennika/">{svg('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 11h-6"/>')}<b>Задержали близкого</b><span>Первые 48 часов решают многое: что узнать и что не подписывать.</span><i>Что делать →</i></a>
+  <a class="now__card" href="/obysk/">{svg('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>')}<b>Пришли с обыском</b><span>Ваши права при обыске и что обязательно внести в протокол.</span><i>Что делать →</i></a>
+  <a class="now__card" href="/vyzvali-na-dopros/">{svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>')}<b>Вызвали на допрос</b><span>Даже «просто свидетелем» — как подготовиться и когда звать адвоката.</span><i>Что делать →</i></a>
+ </div>
 </div></section>
 <section class="facts"><div class="wrap facts__in">
  <div class="fact"><b>10+ лет</b><span>юридической практики в Петербурге</span></div>
@@ -385,6 +388,7 @@ write('/', head('Адвокат в Санкт-Петербурге — Куле�
    <li><b>Статус</b><span>Адвокат с 2015 года, реестровый № {REG_NUM}, Адвокатская палата Ленинградской области, <a href="{REG_LAWYER}" target="_blank" rel="noopener">реестр адвокатов Ленинградской области</a></span></li>
    <li><b>Кабинет</b><span>Адвокатский кабинет с 2021 года, <a href="{REG_CAB}" target="_blank" rel="noopener">реестр адвокатских образований</a></span></li>
   </ul>
+  <a class="btn btn--ghost" href="/ob-advokate/" style="margin-top:26px">Подробнее об адвокате →</a>
  </div>
 </div></section>
 
@@ -401,6 +405,7 @@ write('/', head('Адвокат в Санкт-Петербурге — Куле�
  </div>
  <div class="cases">{''.join(case_html(c) for c in CASES)}</div>
  <div class="cases__more"><button class="btn btn--line" type="button">Показать все дела</button></div>
+ <p style="text-align:center;margin-top:14px"><a href="/praktika/">Вся практика на отдельной странице →</a></p>
 </div></section>
 
 
@@ -409,12 +414,7 @@ write('/', head('Адвокат в Санкт-Петербурге — Куле�
 <section class="section"><div class="wrap">
  <span class="eyebrow">Как я работаю</span>
  <h2>Четыре шага от обращения до результата</h2>
- <div class="steps">
-  <div class="step">{STEP_ICONS[0]}<h3>Обращение</h3><p>Звонок, сообщение в Telegram или заявка на сайте. Коротко обсуждаем ситуацию и срочность.</p></div>
-  <div class="step">{STEP_ICONS[1]}<h3>Консультация</h3><p>Изучаю документы и обстоятельства, оцениваю риски и возможные варианты.</p></div>
-  <div class="step">{STEP_ICONS[2]}<h3>Соглашение</h3><p>Заключаем письменное соглашение: объём работы, стоимость и порядок оплаты.</p></div>
-  <div class="step">{STEP_ICONS[3]}<h3>Работа по делу</h3><p>Веду дело лично и держу вас в курсе каждого процессуального шага.</p></div>
- </div>
+ {STEPS_HTML}
 </div></section>
 
 <section class="section"><div class="wrap">
@@ -434,6 +434,135 @@ write('/', head('Адвокат в Санкт-Петербурге — Куле�
  <span class="eyebrow">Вопросы</span>
  <h2>Частые вопросы</h2>
  <div class="faq">{faq_html}</div>
+</div></section>
+''' + contacts_section() + foot())
+
+# ---------- страницы дел ----------
+SVC_BY_CAT = {'crim':'zashchita-po-ugolovnym-delam','udo':'zashchita-po-ugolovnym-delam','civ':'grazhdanskie-dela','arb':'arbitrazh'}
+def mech(c):
+    cat,_,title,text,_ = c; t = title+' '+text; out=[]
+    if 'ст. 64' in t: out.append(('Наказание ниже низшего предела (ст. 64 УК РФ)','Если суд признаёт исключительными смягчающие обстоятельства — отдельные или в совокупности, он вправе назначить наказание ниже нижнего предела санкции, более мягкий вид наказания или не применять обязательное дополнительное наказание.'))
+    if 'ст. 73' in t or 'Условн' in title or 'условн' in text.lower() and 'осужден' in text.lower() and cat=='crim':
+        out.append(('Условное осуждение (ст. 73 УК РФ)','Суд может постановить считать наказание условным, если придёт к выводу, что исправление возможно без реального отбывания наказания. Осуждённый проходит испытательный срок и исполняет обязанности, возложенные судом. При лишении свободы это возможно, если назначено не более восьми лет.'))
+    if '76.2' in t or 'судебн' in t.lower() and 'штраф' in t.lower() and 'прекрат' in t.lower():
+        out.append(('Судебный штраф (ст. 76.2 УК РФ)','Лицо, впервые совершившее преступление небольшой или средней тяжести, может быть освобождено от уголовной ответственности с назначением судебного штрафа, если возместило ущерб или иным образом загладило причинённый вред. Дело прекращается, судимости не возникает. Подробнее — на странице <a href="/sudebnyy-shtraf/">о судебном штрафе</a>.'))
+    elif 'штраф' in t.lower() and cat=='crim':
+        out.append(('Штраф как наказание (ст. 46 УК РФ)','Штраф — самый мягкий вид основного наказания в Уголовном кодексе. Его размер — от 5 000 рублей; суд определяет его с учётом тяжести преступления и имущественного положения осуждённого.'))
+    if 'особом порядке' in t:
+        out.append(('Особый порядок (гл. 40 УПК РФ)','Если обвиняемый согласен с обвинением и дело рассматривается без исследования доказательств, наказание не может превышать двух третей максимального срока или размера самого строгого вида наказания по статье.'))
+    if 'досудебн' in t.lower():
+        out.append(('Досудебное соглашение о сотрудничестве (гл. 40.1 УПК РФ)','При выполнении условий соглашения срок или размер наказания не может превышать половины максимального срока или размера наиболее строгого вида наказания по статье (ч. 2 ст. 62 УК РФ).'))
+    if cat=='udo':
+        out.append(('Условно-досрочное освобождение (ст. 79 УК РФ)','Суд освобождает осуждённого условно-досрочно, если признает, что для исправления он не нуждается в полном отбывании наказания. Учитываются поведение за весь срок, отношение к труду и учёбе, меры по возмещению вреда и мнение администрации колонии.'))
+    if cat in ('civ','arb'):
+        out.append(('Расходы на представителя','Выигравшая сторона вправе взыскать с проигравшей расходы на представителя в разумных пределах (ст. 100 ГПК РФ, ст. 110 АПК РФ). Для этого нужны соглашение с адвокатом и документы об оплате.'))
+    return out
+
+case_pages = []
+for c in CASES:
+    cat,img,title,text,links = c
+    url = case_url(c); court = court_of(c); label = LABEL[title+text]
+    h1 = title
+    ttl = f'{title} — {court}' if court else f'{title} — практика адвоката'
+    desc = (text[:150].rsplit(' ',1)[0]+'…') if len(text)>155 else text
+    svc = SVC_BY_CAT[cat]; svc_t = SVC_TITLES.get(svc,'')
+    if cat=='crim' and ('228' in label): svc='advokat-po-228'; svc_t=SVC_TITLES[svc]
+    same = [x for x in CASES if x[0]==cat and x is not c][:3]
+    ls = ''.join(f'<li><a href="{E(u)}" target="_blank" rel="noopener nofollow">{E(t_)} ↗</a></li>' for t_,u in links)
+    mm = ''.join(f'<h3>{E(h)}</h3><p>{b}</p>' for h,b in mech(c))
+    ld = {"@context":"https://schema.org","@type":"Article","headline":h1,"description":desc,"author":{"@type":"Person","name":"Кулевский Константин Юрьевич","jobTitle":"Адвокат"},"mainEntityOfPage":SITE+url,"image":f"{SITE}/assets/img/cases/{PHOTO[title+text]}.jpg","inLanguage":"ru"}
+    case_pages.append(url)
+    write(url, head(ttl, desc, url, "article", jsonld(ld)) + f'''
+<section class="page-head"><div class="wrap">
+ <div class="crumbs"><a href="/">Главная</a> / <a href="/praktika/">Практика</a></div>
+ <span class="eyebrow">{CAT[cat]} · {E(label)}</span>
+ <h1 style="font-size:clamp(28px,4vw,46px);max-width:920px">{E(h1)}</h1>
+ {f'<p class="lead">{E(court)}</p>' if court else ''}
+</div></section>
+<section class="section"><div class="wrap content">
+ <article class="prose">
+  <figure>{pic("/assets/img/cases/"+PHOTO[title+text], h1, lazy=False, w=720, h=400)}</figure>
+  <h2>Суть дела и результат</h2>
+  <p>{E(text)}</p>
+  <h2>Документы для проверки</h2>
+  <ul>{ls}</ul>
+  {('<h2>Что важно знать</h2>'+mm) if mm else ''}
+  <p class="disclaimer">Сведения о доверителе не раскрываются. Результат по каждому делу зависит от его обстоятельств и не означает, что такой же исход возможен в другом деле.</p>
+  <h2>Похожие дела</h2><div class="sits">{''.join(f'<a href="{case_url(x)}">{E(x[2])} →</a>' for x in same)}<a href="/{svc}/">{E(svc_t)} — услуги и цены →</a></div>
+ </article>
+ <aside class="aside">
+  <h3>Похожая ситуация?</h3>
+  <p>Консультация — от 5 000 ₽, выезд адвоката — от 25 000 ₽.</p>
+  <a class="tel" href="tel:{PHONE_RAW}">{PHONE}</a>
+  <a class="btn btn--accent" href="#contacts">Оставить заявку</a>
+  <a class="btn btn--ghost" href="{TG}" target="_blank" rel="noopener">{ICON_TG} Telegram</a>
+ </aside>
+</div></section>
+''' + contacts_section() + foot())
+
+FILTERS = '''<div class="filters" role="group" aria-label="Фильтр практики">
+  <button data-f="all" aria-pressed="true">Все дела</button>
+  <button data-f="crim" aria-pressed="false">Уголовные</button>
+  <button data-f="civ" aria-pressed="false">Гражданские</button>
+  <button data-f="arb" aria-pressed="false">Арбитраж</button>
+  <button data-f="udo" aria-pressed="false">УДО</button>
+ </div>'''
+write('/praktika/', head('Судебная практика адвоката Кулевского К.Ю. — дела с судебными актами',
+ 'Уголовные, гражданские и арбитражные дела адвоката Кулевского К.Ю. в Санкт-Петербурге и Ленинградской области: результат и ссылки на судебные акты для проверки.','/praktika/') + f'''
+<section class="page-head"><div class="wrap">
+ <div class="crumbs"><a href="/">Главная</a> / Практика</div>
+ <h1>Судебная практика</h1>
+ <p class="lead">Часть дел, по которым судебные акты или публикации есть в открытом доступе. У каждого дела — ссылка для проверки. Результат зависит от обстоятельств конкретного дела.</p>
+</div></section>
+<section class="section section--alt"><div class="wrap">
+ {FILTERS}
+ <div class="cases" data-all="1">{''.join(case_html(c) for c in CASES)}</div>
+</div></section>
+''' + contacts_section() + foot())
+
+# ---------- об адвокате ----------
+TOP = [c for c in CASES if any(k in c[2] for k in ('7 лет вместо','госизмен','каршеринг','условно-досрочн','Апелляция взыскала'))][:5]
+person_ld = {"@context":"https://schema.org","@type":"ProfilePage","mainEntity":{"@type":"Person","name":"Кулевский Константин Юрьевич","jobTitle":"Адвокат","identifier":"Реестровый номер "+REG_NUM,
+ "alumniOf":"Северо-Западный филиал Российской правовой академии Минюста России","memberOf":"Адвокатская палата Ленинградской области",
+ "worksFor":{"@type":"LegalService","name":"Адвокатский кабинет Кулевского К.Ю.","url":SITE,"telephone":PHONE_RAW,"address":ADDRESS},
+ "url":SITE+"/ob-advokate/","image":SITE+"/assets/img/about.jpg","sameAs":[TG,REG_LAWYER]}}
+write('/ob-advokate/', head('Адвокат Кулевский Константин Юрьевич — об адвокате, опыт и статус',
+ 'Адвокат Кулевский Константин Юрьевич: в статусе адвоката с 2015 года, реестровый № 47/1915 (АП Ленинградской области), адвокатский кабинет в Санкт-Петербурге. Образование, практика, публикации в СМИ.',
+ '/ob-advokate/', "profile", jsonld(person_ld)) + f'''
+<section class="page-head"><div class="wrap">
+ <div class="crumbs"><a href="/">Главная</a> / Об адвокате</div>
+ <h1>Кулевский Константин Юрьевич</h1>
+ <p class="lead">Адвокат с 2015 года · реестровый № {REG_NUM} · Адвокатская палата Ленинградской области</p>
+</div></section>
+<section class="section section--dark"><div class="wrap about">
+ <figure class="about__photo">{pic("/assets/img/about","Адвокат Кулевский Константин Юрьевич", lazy=False, w=800, h=1147)}</figure>
+ <div class="about__text">
+  <span class="eyebrow">Обо мне</span>
+  <h2>Ответственность перед теми, кто доверяет свою судьбу</h2>
+  <p>Окончил Северо-Западный филиал Российской правовой академии Минюста России. С 2015 года имею статус адвоката. Работал в крупных коллегиях, в 2021 году учредил собственный адвокатский кабинет — это позволило вести каждое дело лично и сосредоточиться на индивидуальном подходе.</p>
+  <p>Основное направление — защита по уголовным делам: дела о наркотиках (ст. 228, 228.1 УК РФ), мошенничество, компьютерные и экономические преступления, тяжкие и особо тяжкие обвинения, обжалование приговоров, условно-досрочное освобождение. Веду также гражданские и арбитражные споры: взыскание долгов, неустойки, защита прав потребителей.</p>
+  <p>Даже когда практика неоднозначна, использую все процессуальные возможности: оспариваю нарушения, работаю с доказательствами, готовлю позицию к апелляции заранее. Адвокатская деятельность — это знание закона и ответственность перед доверителем, поэтому в работе сочетаю прагматизм с принципиальностью.</p>
+  <ul class="creds">
+   <li><b>Образование</b><span>Северо-Западный филиал Российской правовой академии Минюста России</span></li>
+   <li><b>Статус</b><span>Адвокат с 2015 года, реестровый № {REG_NUM}, <a href="{REG_LAWYER}" target="_blank" rel="noopener">проверить в реестре адвокатов</a></span></li>
+   <li><b>Кабинет</b><span>Адвокатский кабинет с 2021 года, <a href="{REG_CAB}" target="_blank" rel="noopener">реестр адвокатских образований</a></span></li>
+   <li><b>Где работаю</b><span>Суды Санкт-Петербурга и Ленинградской области, следственные органы, апелляция и кассация</span></li>
+  </ul>
+ </div>
+</div></section>
+<section class="section"><div class="wrap">
+ <span class="eyebrow">Направления</span><h2>С чем я помогаю</h2>
+ <div class="cards" style="margin-top:30px">{cards}</div>
+</div></section>
+<section class="section section--alt"><div class="wrap">
+ <span class="eyebrow">Практика</span><h2>Дела, которые можно проверить</h2>
+ <div class="cases" data-all="1" style="margin-top:30px">{''.join(case_html(c) for c in TOP)}</div>
+ <div class="cases__more"><a class="btn btn--line" href="/praktika/">Вся практика — {len(CASES)} дел</a></div>
+</div></section>
+''' + media_html() + f'''
+<section class="section"><div class="wrap">
+ <span class="eyebrow">Как я работаю</span><h2>Четыре шага от обращения до результата</h2>
+ {STEPS_HTML}
 </div></section>
 ''' + contacts_section() + foot())
 
@@ -495,7 +624,7 @@ open(OUT+'/404.html','w',encoding='utf-8').write(head('Страница не н�
 <section class="page-head" style="padding:120px 0"><div class="wrap"><span class="eyebrow">Ошибка 404</span><h1>Страница не найдена</h1><p class="lead">Возможно, она переехала. Перейдите на главную или позвоните: <a href="tel:{PHONE_RAW}" style="color:#fff">{PHONE}</a></p><div class="hero__cta" style="margin-top:28px"><a class="btn btn--accent" href="/">На главную</a></div></div></section>''' + foot())
 
 # ---------- sitemap, robots ----------
-urls = ['/','/articles/']+[f'/{s["slug"]}/' for s in SERVICES]+[f'/{x["slug"]}/' for x in SITUATIONS]+[f'/{a["slug"]}/' for a in articles]+['/policy/','/soglasie/']
+urls = ['/','/articles/','/praktika/','/ob-advokate/']+case_pages+[f'/{s["slug"]}/' for s in SERVICES]+[f'/{x["slug"]}/' for x in SITUATIONS]+[f'/{a["slug"]}/' for a in articles]+['/policy/','/soglasie/']
 open(OUT+'/sitemap.xml','w',encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f' <url><loc>{SITE}{u}</loc><lastmod>{TODAY}</lastmod></url>\n' for u in urls)+'</urlset>\n')
 open(OUT+'/robots.txt','w').write(f'User-agent: *\nDisallow: /send.php\nDisallow: /config.php\n\nSitemap: {SITE}/sitemap.xml\n')
 print('pages:',len(urls)+1)
