@@ -18,6 +18,8 @@ function http_get($url, $file = null) {
     $ch = curl_init($url);
     $opts = [CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 120, CURLOPT_USERAGENT => 'kulevsky-deploy',
              CURLOPT_HTTPHEADER => ['Accept: application/vnd.github+json']];
+    // с ключом GitHub лимит запросов 5000/час вместо 60 (проверка идёт каждую минуту)
+    $c = cfg(); if (!empty($c['gh_token']) && strpos($url, 'https://api.github.com/') === 0) $opts[CURLOPT_HTTPHEADER][] = 'Authorization: Bearer ' . $c['gh_token'];
     if ($file) { $fh = fopen($file, 'w'); $opts[CURLOPT_FILE] = $fh; } else { $opts[CURLOPT_RETURNTRANSFER] = true; }
     curl_setopt_array($ch, $opts);
     $res = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
