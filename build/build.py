@@ -5,7 +5,7 @@ from data import *
 import os
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'site')
 TODAY = datetime.date.today().isoformat()
-IMGV = '4'  # меняйте при замене картинок с тем же именем
+IMGV = '5'  # меняйте при замене картинок с тем же именем
 E = html.escape
 
 ICON_PHONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>'
@@ -34,7 +34,7 @@ def head(title, desc, path, og_type="website", extra=""):
 <link rel="icon" href="/favicon.ico?v=2" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32x32.png?v=2">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=2">
-<link rel="stylesheet" href="/assets/css/style.css?v=8">
+<link rel="stylesheet" href="/assets/css/style.css?v=9">
 {extra}
 </head>
 <body>
@@ -526,6 +526,8 @@ write('/praktika/', head('Судебная практика адвоката К�
 ''' + contacts_section() + foot())
 
 # ---------- об адвокате ----------
+GAL=[('femida-nevsky-2015','Фемида, Невский районный суд, 2015'),('femida-nevsky-2016','Фемида, Невский районный суд, 2016'),('femida-9aas','Фемида, Девятый арбитражный апелляционный суд'),('gorsud','Санкт-Петербургский городской суд'),('nevsky-sud','Невский районный суд Санкт-Петербурга'),('udostoverenie','Удостоверение адвоката')]
+GALLERY=''.join(f'<figure>{pic("/assets/img/gallery/"+n, c, w=600, h=600)}<figcaption>{E(c)}</figcaption></figure>' for n,c in GAL)
 TOP = [c for c in CASES if any(k in c[2] for k in ('7 лет вместо','госизмен','каршеринг','условно-досрочн','Апелляция взыскала'))][:5]
 person_ld = {"@context":"https://schema.org","@type":"ProfilePage","mainEntity":{"@type":"Person","name":"Кулевский Константин Юрьевич","jobTitle":"Адвокат","identifier":"Реестровый номер "+REG_NUM,
  "alumniOf":"Северо-Западный филиал Российской правовой академии Минюста России","memberOf":"Адвокатская палата Ленинградской области",
@@ -554,6 +556,11 @@ write('/ob-advokate/', head('Адвокат Кулевский Констант�
    <li><b>Где работаю</b><span>Суды Санкт-Петербурга и Ленинградской области, следственные органы, апелляция и кассация</span></li>
   </ul>
  </div>
+</div></section>
+<section class="section section--alt"><div class="wrap">
+ <span class="eyebrow">Суды, в которых я работаю</span><h2>Моя коллекция Фемид</h2>
+ <p class="lead">Много лет фотографирую статуи Фемиды и здания судов, в которых веду дела. Несколько снимков из этой коллекции.</p>
+ <div class="gallery">{GALLERY}</div>
 </div></section>
 <section class="section"><div class="wrap">
  <span class="eyebrow">Направления</span><h2>С чем я помогаю</h2>
