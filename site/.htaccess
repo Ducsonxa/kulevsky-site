@@ -24,6 +24,9 @@ RewriteRule ^(.*)$ /$1/ [R=301,L]
   Header always set X-Frame-Options "SAMEORIGIN"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set Strict-Transport-Security "max-age=31536000"
+  <FilesMatch "\.(jpe?g|png|webp)$">
+    Header set Access-Control-Allow-Origin "*"
+  </FilesMatch>
 </IfModule>
 
 <IfModule mod_expires.c>
