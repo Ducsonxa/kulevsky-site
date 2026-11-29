@@ -34,7 +34,7 @@ def head(title, desc, path, og_type="website", extra=""):
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32x32.png">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="/assets/css/style.css?v=6">
+<link rel="stylesheet" href="/assets/css/style.css?v=7">
 {extra}
 </head>
 <body>
@@ -462,6 +462,9 @@ case_pages = []
 for c in CASES:
     cat,img,title,text,links = c
     url = case_url(c); court = court_of(c); label = LABEL[title+text]
+    ck = title+'|'+court.split()[0] if court else title
+    meta = CASE_META.get(ck) or CASE_META.get(title,'')
+    det = CASE_DETAILS.get(ck) or CASE_DETAILS.get(title)
     h1 = title
     ttl = f'{title} — {court}' if court else f'{title} — практика адвоката'
     desc = (text[:150].rsplit(' ',1)[0]+'…') if len(text)>155 else text
@@ -484,6 +487,8 @@ for c in CASES:
   <figure>{pic("/assets/img/cases/"+PHOTO[title+text], h1, lazy=False, w=720, h=400)}</figure>
   <h2>Суть дела и результат</h2>
   <p>{E(text)}</p>
+  {('<p class="meta-line">'+E(meta)+'</p>') if meta else ''}
+  {('<h2>Подробности</h2>'+''.join('<p>'+E(x)+'</p>' for x in det)) if det else ''}
   <h2>Документы для проверки</h2>
   <ul>{ls}</ul>
   {('<h2>Что важно знать</h2>'+mm) if mm else ''}

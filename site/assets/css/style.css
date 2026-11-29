@@ -358,3 +358,4 @@ a.case__head{text-decoration:none}
   .hero h1{font-size:clamp(38px,4.6vw,56px)}
   .hero p{font-size:18px}
 }
+.meta-line{font-size:14px;color:var(--muted);border-left:3px solid var(--accent);padding-left:12px}
