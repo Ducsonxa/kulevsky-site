@@ -72,7 +72,7 @@ function drafts_notify() {
         $title = trim(strtok($msg, "\n"));
         preg_match('~https://claude\.ai/\S+~', $msg, $m);
         $kind = strpos($name, 'draft/photos-') === 0 ? 'Новые фото из Instagram' : 'Черновик статьи';
-        $text = "kulevsky.ru — $kind\n" . ($title ? "«$title»\n" : '') .
+        $text = "kulevsky.ru — $kind\n" . ($title ? "«{$title}»\n" : '') .
                 (isset($m[0]) ? "\nПосмотреть или попросить правки: {$m[0]}\n" : '') .
                 "\nОпубликовать на сайте?";
         $r = tg('sendMessage', ['chat_id' => $c['tg_chat_id'], 'text' => $text, 'disable_web_page_preview' => true,
