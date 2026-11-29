@@ -5,7 +5,7 @@ from data import *
 import os
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'site')
 TODAY = datetime.date.today().isoformat()
-IMGV = '8'  # меняйте при замене картинок с тем же именем
+IMGV = '9'  # меняйте при замене картинок с тем же именем
 E = html.escape
 
 ICON_PHONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>'
@@ -34,7 +34,7 @@ def head(title, desc, path, og_type="website", extra=""):
 <link rel="icon" href="/favicon.ico?v=2" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32x32.png?v=2">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=2">
-<link rel="stylesheet" href="/assets/css/style.css?v=11">
+<link rel="stylesheet" href="/assets/css/style.css?v=12">
 {extra}
 </head>
 <body>
@@ -336,7 +336,7 @@ faq_ld = {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@typ
 n_crim = sum(1 for c in CASES if c[0] in ('crim','udo'))
 write('/', head('Адвокат в Санкт-Петербурге — Кулевский Константин Юрьевич',
  'Адвокат Кулевский К.Ю.: защита по уголовным делам, дела по ст. 228 УК РФ, гражданские и арбитражные споры в Санкт-Петербурге и Ленинградской области. Опыт более 10 лет.',
- '/', extra=jsonld(ORG)+jsonld(faq_ld)+'\n<link rel="preload" as="image" href="/assets/img/hero.webp" media="(min-width:821px)" type="image/webp">') + f'''
+ '/', extra=jsonld(ORG)+jsonld(faq_ld)+'\n<link rel="preload" as="image" href="/assets/img/hero.webp?v=2" media="(min-width:821px)" type="image/webp">') + f'''
 <section class="hero">
  <div class="wrap"><div class="hero__box">
   <span class="eyebrow">Адвокат · Санкт-Петербург и Ленинградская область</span>
