@@ -30,12 +30,12 @@ def head(title, desc, path, og_type="website", extra=""):
 <meta property="og:title" content="{E(title)}">
 <meta property="og:description" content="{E(desc)}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{SITE}/assets/img/og.jpg">
+<meta property="og:image" content="{SITE}/assets/img/og.jpg?v=2">
 <meta name="theme-color" content="#0f0f11">
 <link rel="icon" href="/favicon.ico?v=2" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32x32.png?v=2">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=2">
-<link rel="stylesheet" href="/assets/css/style.css?v=14">
+<link rel="stylesheet" href="/assets/css/style.css?v=16">
 {extra}
 </head>
 <body>
@@ -88,7 +88,7 @@ def foot():
  <button class="btn btn--accent" data-ok>Принять</button>
  <button class="btn btn--line" data-no>Отклонить</button>
 </div>
-<script src="/assets/js/main.js?v=5" defer></script>
+<script src="/assets/js/main.js?v=6" defer></script>
 </body>
 </html>
 '''
@@ -180,7 +180,7 @@ def jsonld(obj):
     return '<script type="application/ld+json">'+json.dumps(obj,ensure_ascii=False)+'</script>'
 
 ORG = {"@context":"https://schema.org","@type":"Attorney","name":"Адвокатский кабинет Кулевского Константина Юрьевича",
- "url":SITE,"image":SITE+"/assets/img/og.jpg","telephone":PHONE_RAW,"email":EMAIL,
+ "url":SITE,"image":SITE+"/assets/img/og.jpg?v=2","telephone":PHONE_RAW,"email":EMAIL,
  "address":{"@type":"PostalAddress","streetAddress":"ул. Коллонтай, д. 3","addressLocality":"Санкт-Петербург","addressCountry":"RU"},
  "areaServed":["Санкт-Петербург","Ленинградская область"],"priceRange":"от 5 000 ₽",
  "founder":{"@type":"Person","name":"Кулевский Константин Юрьевич","jobTitle":"Адвокат","identifier":"Реестровый номер "+REG_NUM},
@@ -334,6 +334,7 @@ for s in SERVICES:
 ''' + contacts_section() + foot())
 
 # ---------- страницы ситуаций ----------
+PAM_MAP = {'zaderzhali-rodstvennika':'zaderzhanie','obysk':'obysk','vyzvali-na-dopros':'dopros'}
 crim_cases = [c for c in CASES if c[0]=='crim']
 for x in SITUATIONS:
     ld = [{"@context":"https://schema.org","@type":"Article","headline":x["h1"],"description":x["desc"],"author":AUTHOR_LD,"dateModified":"-".join(reversed(UPDATED.split("."))),"mainEntityOfPage":f"{SITE}/{x['slug']}/","inLanguage":"ru"}]
@@ -348,7 +349,7 @@ for x in SITUATIONS:
  <div class="hero__cta" style="margin-top:28px"><a class="btn btn--accent" href="tel:{PHONE_RAW}">{ICON_PHONE} {PHONE}</a><a class="btn btn--ghost" href="{TG}" target="_blank" rel="noopener">{ICON_TG} Telegram</a></div>
 </div></section>
 <section class="section"><div class="wrap content">
- <div class="prose">{x["body"]}
+ <div class="prose">{(lambda pf: f'<a class="pam" href="/assets/docs/pamyatka-{pf}.pdf" download>📄 Скачать памятку для печати (PDF, 1 страница) <span>— сохраните в телефоне или перешлите близким</span></a>' if pf else '')(PAM_MAP.get(x["slug"]))}{x["body"]}
   {_fh}
   <div class="calc-promo"><div><b>Калькулятор размера по УК РФ</b><span>Наркотики, кража и мошенничество, взятки, налоги — какая часть статьи и санкция.</span></div><a class="btn btn--line" href="/kalkulyator-razmera/">Открыть калькулятор →</a></div>
   <p class="disclaimer">Материал носит информационный характер и не заменяет консультацию по конкретной ситуации.</p>
@@ -694,16 +695,20 @@ _calc_faq = [
   "Проверить экспертизу: как взвешивали, высушивали ли вещество, учтена ли упаковка, нет ли расхождения между справкой об исследовании и заключением эксперта. Разница в долю грамма меняет часть статьи."),
  ("Кто решает, значительный ли ущерб гражданину?",
   "Суд — с учётом имущественного положения потерпевшего (дохода, иждивенцев, значимости вещи), но не менее 5 000 рублей (примечание 2 к ст. 158 УК РФ)."),
+ ("Как считается срок апелляции на приговор?",
+  "15 суток со дня постановления приговора, а для осуждённого под стражей — со дня вручения ему копии приговора (ч. 1 ст. 389.4 УПК РФ). Если последний день выпадает на нерабочий день, срок переносится на следующий рабочий (ч. 2 ст. 128 УПК РФ)."),
+ ("Можно ли восстановить пропущенный срок обжалования?",
+  "Да, если причина пропуска уважительная: болезнь, позднее получение копии решения и т. п. Ходатайство о восстановлении подаётся в суд, вынесший решение (ст. 389.5 УПК РФ, ст. 112 ГПК РФ, ст. 117 АПК РФ)."),
  ("Можно ли избежать ответственности по налоговым статьям?",
   "Лицо, впервые совершившее преступление по ст. 198 или 199 УК РФ, освобождается от уголовной ответственности, если полностью возместит ущерб бюджету (ст. 76.1 УК РФ)."),
 ]
 _calc_ld = [{"@context":"https://schema.org","@type":"WebApplication","name":"Калькулятор размера наркотиков и ущерба по УК РФ","url":SITE+CALC_URL,"applicationCategory":"UtilityApplication","operatingSystem":"Any","inLanguage":"ru","author":AUTHOR_LD,"offers":{"@type":"Offer","price":"0","priceCurrency":"RUB"}},
             {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in _calc_faq]}]
-write(CALC_URL, head('Калькулятор: значительный, крупный и особо крупный размер — наркотики, ущерб, взятки, налоги', 'Узнайте, какой размер по УК РФ: наркотики (ст. 228, 228.1), кража и мошенничество, взятки, неуплата налогов. Часть статьи и санкция — бесплатно, без регистрации.', CALC_URL, "website", jsonld(_calc_ld)) + f"""
+write(CALC_URL, head('Калькулятор размера и сроков: наркотики, ущерб, взятки, налоги, апелляция, давность, судимость', 'Какой размер по УК РФ (ст. 228, 158, 159, 198, 199, 290) и какая часть статьи; до какого числа подать апелляцию и кассацию, когда истекает давность и погашается судимость. Бесплатно.', CALC_URL, "website", jsonld(_calc_ld)) + f"""
 <section class="page-head"><div class="wrap">
  <div class="crumbs"><a href="/">Главная</a> / <a href="/zashchita-po-ugolovnym-delam/">Уголовная защита</a></div>
- <h1>Калькулятор размера по УК РФ</h1>
- <p class="lead">Выберите, что изъято или вменяется, введите массу или сумму — калькулятор покажет размер, часть статьи и санкцию.</p>
+ <h1>Калькулятор размера и сроков по УК и УПК РФ</h1>
+ <p class="lead">Размер наркотиков и ущерба — какая часть статьи и санкция. Сроки — до какого числа подать апелляцию или кассацию, когда истекает давность и погашается судимость.</p>
 </div></section>
 <section class="section"><div class="wrap content">
  <div class="prose">
@@ -711,6 +716,7 @@ write(CALC_URL, head('Калькулятор: значительный, круп
    <div class="calc__tabs" role="tablist">
     <button type="button" class="calc__tab is-on" data-tab="drug" role="tab" aria-selected="true">Наркотики</button>
     <button type="button" class="calc__tab" data-tab="money" role="tab" aria-selected="false">Деньги: ущерб, взятка, налоги</button>
+    <button type="button" class="calc__tab" data-tab="term" role="tab" aria-selected="false">Сроки</button>
    </div>
    <div class="calc__pane" data-pane="drug">
     <label>Вещество<select id="c-drug"></select></label>
@@ -720,8 +726,23 @@ write(CALC_URL, head('Калькулятор: значительный, круп
     <label>Статья<select id="c-art"></select></label>
     <label>Сумма, рублей<input id="c-sum" type="number" inputmode="numeric" min="0" step="any" placeholder="например, 300000"></label>
    </div>
+   <div class="calc__pane calc__pane--term" data-pane="term" hidden>
+    <label>Что посчитать<select id="c-term">
+     <option value="appeal_crim">Апелляция на приговор (уголовное дело)</option>
+     <option value="appeal_civ">Апелляция на решение суда (гражданское дело)</option>
+     <option value="appeal_arb">Апелляция в арбитражном суде</option>
+     <option value="cass_crim">Кассация по уголовному делу</option>
+     <option value="cass_civ">Кассация по гражданскому делу</option>
+     <option value="limit">Срок давности привлечения к ответственности</option>
+     <option value="record">Когда погасится судимость</option>
+     <option value="detain">Сколько могут держать после задержания</option>
+    </select></label>
+    <label id="c-sub-wrap" hidden><span id="c-sub-label">Категория</span><select id="c-sub"></select></label>
+    <label><span id="c-date-label">Дата</span><input id="c-date" type="date"></label>
+    <label id="c-time-wrap" hidden>Время задержания<input id="c-time" type="time"></label>
+   </div>
    <div class="calc__res" id="c-res" aria-live="polite"><p class="calc__hint">Введите значение — результат появится здесь.</p></div>
-   <p class="calc__note">Пороги сверены {UPDATED}: постановление Правительства РФ от 01.10.2012 № 1002; примечания к ст. 158, 159, 198, 199, 290 УК РФ (в ред. Федерального закона от 06.04.2024 № 79-ФЗ). Калькулятор не учитывает другие признаки (группа лиц, способ, места сбыта) и не заменяет консультацию.</p>
+   <p class="calc__note">Пороги сверены {UPDATED}: постановление Правительства РФ от 01.10.2012 № 1002; примечания к ст. 158, 159, 198, 199, 290 УК РФ (в ред. Федерального закона от 06.04.2024 № 79-ФЗ). Сроки — по ст. 128, 389.4, 401.3 УПК РФ, ст. 321, 376.1 ГПК РФ, ст. 259 АПК РФ, ст. 78 и 86 УК РФ; учитываются выходные и основные праздники, но не переносы рабочих дней. Калькулятор не учитывает другие признаки (группа лиц, способ, места сбыта) и не заменяет консультацию.</p>
   </div>
   <h2>Как пользоваться результатом</h2>
   <p>Размер — один из главных признаков, от которого зависит часть статьи и срок. Но квалификацию определяют и другие обстоятельства: цель (хранение или сбыт), группа лиц, способ совершения, роль каждого участника. Поэтому результат калькулятора — ориентир для разговора с адвокатом, а не прогноз приговора.</p>
@@ -739,7 +760,7 @@ write(CALC_URL, head('Калькулятор: значительный, круп
  </aside>
 </div></section>
 <script>window.CALC={_calc_data};</script>
-<script src="/assets/js/calc.js?v=1" defer></script>
+<script src="/assets/js/calc.js?v=3" defer></script>
 """ + contacts_section() + foot())
 
 # ---------- sitemap, robots ----------

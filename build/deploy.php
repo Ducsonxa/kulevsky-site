@@ -158,9 +158,14 @@ function ym($params) {
     return $code === 200 ? $r : ['error' => $code];
 }
 
-function leads($from, $to) {
-    global $HOME; $n = 0;
-    foreach (@file($HOME . '/.leads.log', FILE_IGNORE_NEW_LINES) ?: [] as $l) { $t = strtotime(trim($l)); if ($t !== false && $t >= $from && $t < $to) $n++; }
+function leads($from, $to, &$by = null) {
+    global $HOME; $n = 0; $by = []; $urg = 0;
+    foreach (@file($HOME . '/.leads.log', FILE_IGNORE_NEW_LINES) ?: [] as $l) {
+        $p = explode('|', trim($l)); $t = strtotime($p[0]);
+        if ($t === false || $t < $from || $t >= $to) continue;
+        $n++; $sit = trim($p[1] ?? '') ?: '—'; $by[$sit] = ($by[$sit] ?? 0) + 1; if (!empty($p[2])) $urg++;
+    }
+    arsort($by); if ($urg) $by['из них срочных'] = $urg;
     return $n;
 }
 
@@ -181,8 +186,9 @@ function weekly_report($force = false) {
     $last = (clone $end)->modify('-1 day');
     $L[] = '📊 kulevsky.ru — неделя ' . $start->format('j') . ' ' . $mon[(int)$start->format('n')] . ' — ' . $last->format('j') . ' ' . $mon[(int)$last->format('n')];
     $L[] = '';
-    $la = leads($start->getTimestamp(), $end->getTimestamp()); $lb = leads($prev->getTimestamp(), $start->getTimestamp());
+    $la = leads($start->getTimestamp(), $end->getTimestamp(), $byA); $lb = leads($prev->getTimestamp(), $start->getTimestamp());
     $L[] = '📨 Заявки с сайта: ' . $la . ($lb || $la ? ' (неделей раньше: ' . $lb . ')' : '');
+    foreach ($byA as $k => $v) if ($k !== '—') $L[] = '   • ' . $k . ' — ' . $v;
     if ($a['files']) {
         $L[] = '👥 Посетители (по журналу сервера): ' . fmt_n($a['visitors']) . delta($a['visitors'], $b['visitors']);
         $L[] = '📄 Просмотры страниц: ' . fmt_n($a['pageviews']) . delta($a['pageviews'], $b['pageviews']);
@@ -207,6 +213,17 @@ function weekly_report($force = false) {
         $q = ym($ds + ['metrics' => 'ym:s:visits', 'dimensions' => 'ym:s:lastSearchPhrase', 'sort' => '-ym:s:visits', 'limit' => 7]);
         $qs = []; foreach ($q['data'] ?? [] as $r) { $n = $r['dimensions'][0]['name'] ?? ''; if ($n) $qs[] = '«' . $n . '» — ' . fmt_n($r['metrics'][0]); }
         if ($qs) { $L[] = ''; $L[] = '🔎 Поисковые запросы:'; foreach ($qs as $x) $L[] = '• ' . $x; }
+        // параметры визитов: калькулятор и форма
+        $pr = ym($ds + ['metrics' => 'ym:s:visits', 'dimensions' => 'ym:s:paramsLevel1,ym:s:paramsLevel2,ym:s:paramsLevel3', 'sort' => '-ym:s:visits', 'limit' => 60]);
+        $calc = []; $form = []; $sentN = 0;
+        foreach ($pr['data'] ?? [] as $r) {
+            $l1 = $r['dimensions'][0]['name'] ?? ''; $l2 = $r['dimensions'][1]['name'] ?? ''; $l3 = $r['dimensions'][2]['name'] ?? ''; $v = (int)$r['metrics'][0];
+            if ($l1 === 'calc') $calc[] = [$l2 . ($l3 ? ': ' . $l3 : ''), $v];
+            if ($l1 === 'form' && $l2 === 'situation') $form[] = [$l3, $v];
+            if ($l1 === 'form' && $l2 === 'sent') $sentN += $v;
+        }
+        if ($calc) { $L[] = ''; $L[] = '🧮 Калькулятор (визиты):'; foreach (array_slice($calc, 0, 6) as $x) $L[] = '• ' . $x[0] . ' — ' . $x[1]; }
+        if ($form) { $L[] = ''; $L[] = '📝 Форма: начали заполнять (выбрали ситуацию), отправили — ' . $sentN . ':'; foreach (array_slice($form, 0, 7) as $x) $L[] = '• ' . $x[0] . ' — ' . $x[1]; }
     }
     if (!empty($a['pages'])) { $L[] = ''; $L[] = '📌 Популярные страницы:'; foreach ($a['pages'] as $p => $n) $L[] = '• ' . ($p === '/' ? 'главная' : urldecode($p)) . ' — ' . fmt_n($n); }
     if (!empty($a['refs'])) { $L[] = ''; $L[] = '🔗 Откуда переходили:'; foreach ($a['refs'] as $h => $n) $L[] = '• ' . $h . ' — ' . fmt_n($n); }

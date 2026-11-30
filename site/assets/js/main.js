@@ -45,6 +45,8 @@
   });
 
 
+  function ymp(o){if(window.ym){try{ym(96344937,'params',o);}catch(_){}}}
+  window.ymp=ymp;
   // Пошаговая форма «Что случилось?»
   var Q2={
     'Задержали меня или близкого':['Когда задержали?',['Сейчас или сегодня','Вчера или раньше'],['Сейчас или сегодня']],
@@ -60,6 +62,7 @@
     f.addEventListener('change',function(e){
       var t=e.target; if(!t||t.type!=='radio') return;
       if(t.name==='situation'){
+        ymp({form:{situation:t.value}});
         var q=Q2[t.value]; ch.innerHTML=''; urg.hidden=true;
         if(!q){s2.hidden=true;return;}
         q2.textContent=q[0];
@@ -88,7 +91,7 @@
         .then(function(r){return r.json().catch(function(){return {ok:r.ok};});})
         .then(function(j){
           if(j&&j.ok){f.reset();m.textContent='Заявка отправлена. Адвокат свяжется с вами в ближайшее время.';m.classList.add('ok');
-            if(window.ym){try{ym(96344937,'reachGoal','lead');}catch(_){}}}
+            if(window.ym){try{ym(96344937,'reachGoal','lead');}catch(_){}}ymp({form:{sent:(f.querySelector('input[name=situation]:checked')||{}).value||'без выбора ситуации'}});}
           else{throw 0;}
         })
         .catch(function(){m.innerHTML='Не удалось отправить. Позвоните: <a href="tel:+79818180114">+7 (981) 818-01-14</a>';m.classList.add('err');})
