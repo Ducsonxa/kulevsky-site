@@ -76,6 +76,7 @@ PAM = {
 }
 
 CSS = """
+@font-face{font-family:Forum;src:url(file:///home/claude/kulevsky-site/site/assets/fonts/forum.woff) format("woff")}
 @page{size:A4;margin:14mm 14mm 12mm}
 *{box-sizing:border-box}
 body{font-family:'Inter','Segoe UI',Arial,sans-serif;color:#141416;font-size:12.5pt;line-height:1.5;margin:0}
@@ -83,7 +84,9 @@ body{font-family:'Inter','Segoe UI',Arial,sans-serif;color:#141416;font-size:12.
 .logo{display:flex;align-items:center;gap:10px}
 .mark{width:34px;height:34px;border:1.5px solid #141416;display:flex;align-items:center;justify-content:center;font:700 19px Georgia,serif;position:relative}
 .mark:after{content:"";position:absolute;bottom:6px;left:9px;right:9px;height:2px;background:#a61620}
-.name b{display:block;font:700 13pt Georgia,serif;letter-spacing:.12em}
+.name b{display:inline-flex;flex-direction:column;font:400 15pt/1 Forum,Georgia,serif;letter-spacing:.2em}
+.name b svg{width:calc(100% - .2em);height:5px;margin:3px 0 3px}
+.name span{display:block}
 .name span{font-size:8.5pt;color:#666}
 .tel{text-align:right}.tel b{display:block;font-size:15pt;color:#a61620}.tel span{font-size:8.5pt;color:#666}
 h1{font:700 27pt/1.15 Georgia,serif;margin:4px 0 6px}
@@ -98,7 +101,7 @@ ul{margin:0;padding-left:16px}li{margin:0 0 6px}
 def page(p):
     blocks = ''.join(f'<h2>{E(h)}</h2><ul>' + ''.join(f'<li>{E(x)}</li>' for x in items) + '</ul>' for h, items in p["blocks"])
     return f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><style>{CSS}</style></head><body>
-<div class="top"><div class="logo"><div class="mark">К</div><div class="name"><b>КУЛЕВСКИЙ</b><span>Адвокат · Санкт-Петербург и Ленинградская область</span></div></div>
+<div class="top"><div class="logo"><div class="name"><b>КУЛЕВСКИЙ<svg viewBox="0 0 200 16" preserveAspectRatio="none"><path d="M4 12 C40 3 70 15 110 9 S170 4 196 6" fill="none" stroke="#a61620" stroke-width="1.6" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></b><span>Адвокат · Санкт-Петербург и Ленинградская область</span></div></div>
 <div class="tel"><b>+7 (981) 818-01-14</b><span>kulevsky.ru · t.me/kulevsky</span></div></div>
 <h1>{E(p["title"])}</h1><p class="lead">{E(p["lead"])}</p>
 {blocks}
