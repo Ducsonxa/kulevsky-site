@@ -65,4 +65,7 @@ if (!empty($cfg['mail_to'])) {
     if (@mail($cfg['mail_to'], $subject, $text, $headers)) $sent = true;
 }
 
+// счётчик заявок для еженедельной сводки: только дата и время, без данных людей
+if ($sent) @file_put_contents(dirname(__DIR__, 2) . '/.leads.log', date('c') . "\n", FILE_APPEND);
+
 out($sent, $sent ? 200 : 500);

@@ -114,6 +114,111 @@ function drafts_answers() {
     drafts_save($d);
 }
 
+/* ================= Еженедельная сводка посещаемости в Telegram =================
+ * По понедельникам после 10:00 МСК (один раз за неделю) или вручную: php deploy.php report
+ * Источники: журнал сервера (все посетители), Яндекс Метрика (если в config.php есть ym_token),
+ * счётчик заявок ~/.leads.log (send.php пишет туда только дату, без данных людей).
+ */
+function fmt_n($n) { return number_format((float)$n, 0, ',', ' '); }
+function delta($a, $b) { if (!$b) return ''; $p = round(($a - $b) / $b * 100); return ' (' . ($p >= 0 ? '+' : '') . $p . '%)'; }
+
+function log_stats($from, $to) {
+    global $HOME;
+    $files = array_merge(glob($HOME . '/logs/*kulevsky*access*') ?: [], glob($HOME . '/logs/*/*kulevsky*access*') ?: []);
+    $vis = []; $pv = 0; $refs = []; $pages = [];
+    $bot = '~bot|spider|crawl|slurp|curl|wget|python|go-http|java/|php/|monitor|preview|headless|lighthouse|scan|http-client|okhttp|axios~i';
+    foreach ($files as $f) {
+        if (filemtime($f) < $from) continue;
+        $h = substr($f, -3) === '.gz' ? @gzopen($f, 'r') : @fopen($f, 'r'); if (!$h) continue;
+        $gz = substr($f, -3) === '.gz';
+        while (($line = $gz ? gzgets($h) : fgets($h)) !== false) {
+            if (!preg_match('~^(\S+) \S+ \S+ \[([^\]]+)\] "GET (\S+) [^"]*" (\d{3}) \S+ "([^"]*)" "([^"]*)"~', $line, $m)) continue;
+            [, $ip, $dt, $path, $st, $ref, $ua] = $m;
+            if ($st !== '200' || preg_match($bot, $ua)) continue;
+            $p = strtok($path, '?');
+            if (!preg_match('~(/|\.html)$~', $p)) continue;
+            $t = strtotime(str_replace('/', ' ', preg_replace('~:~', ' ', $dt, 1)));
+            if ($t === false || $t < $from || $t >= $to) continue;
+            $pv++; $vis[$ip . '|' . $ua] = 1; $pages[$p] = ($pages[$p] ?? 0) + 1;
+            $host = parse_url($ref, PHP_URL_HOST);
+            if ($host && stripos($host, 'kulevsky.ru') === false) { $host = preg_replace('~^www\.~', '', $host); $refs[$host] = ($refs[$host] ?? 0) + 1; }
+        }
+        $gz ? gzclose($h) : fclose($h);
+    }
+    arsort($refs); arsort($pages);
+    return ['visitors' => count($vis), 'pageviews' => $pv, 'refs' => array_slice($refs, 0, 5, true), 'pages' => array_slice($pages, 0, 5, true), 'files' => count($files)];
+}
+
+function ym($params) {
+    $c = cfg(); if (empty($c['ym_token'])) return null;
+    $url = 'https://api-metrika.yandex.net/stat/v1/data?' . http_build_query($params + ['ids' => $c['ym_counter'] ?? 96344937, 'accuracy' => 'full', 'lang' => 'ru']);
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 30, CURLOPT_HTTPHEADER => ['Authorization: OAuth ' . $c['ym_token']]]);
+    $r = json_decode(curl_exec($ch), true); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+    return $code === 200 ? $r : ['error' => $code];
+}
+
+function leads($from, $to) {
+    global $HOME; $n = 0;
+    foreach (@file($HOME . '/.leads.log', FILE_IGNORE_NEW_LINES) ?: [] as $l) { $t = strtotime(trim($l)); if ($t !== false && $t >= $from && $t < $to) $n++; }
+    return $n;
+}
+
+function weekly_report($force = false) {
+    global $HOME;
+    $tz = new DateTimeZone('Europe/Moscow'); $now = new DateTime('now', $tz);
+    $mark = $HOME . '/.report_week'; $week = $now->format('o-W');
+    if (!$force) {
+        if ($now->format('N') !== '1' || (int)$now->format('G') < 10) return;
+        if (@file_get_contents($mark) === $week) return;
+    }
+    $c = cfg(); if (empty($c['tg_token']) || empty($c['tg_chat_id'])) return;
+    $end = (clone $now)->modify('monday this week')->setTime(0, 0); if ($force && $now->format('N') !== '1') $end = (clone $now)->setTime(0, 0);
+    $start = (clone $end)->modify('-7 days'); $prev = (clone $start)->modify('-7 days');
+    $a = log_stats($start->getTimestamp(), $end->getTimestamp());
+    $b = log_stats($prev->getTimestamp(), $start->getTimestamp());
+    $L = []; $mon = ['', 'января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+    $last = (clone $end)->modify('-1 day');
+    $L[] = '📊 kulevsky.ru — неделя ' . $start->format('j') . ' ' . $mon[(int)$start->format('n')] . ' — ' . $last->format('j') . ' ' . $mon[(int)$last->format('n')];
+    $L[] = '';
+    $la = leads($start->getTimestamp(), $end->getTimestamp()); $lb = leads($prev->getTimestamp(), $start->getTimestamp());
+    $L[] = '📨 Заявки с сайта: ' . $la . ($lb || $la ? ' (неделей раньше: ' . $lb . ')' : '');
+    if ($a['files']) {
+        $L[] = '👥 Посетители (по журналу сервера): ' . fmt_n($a['visitors']) . delta($a['visitors'], $b['visitors']);
+        $L[] = '📄 Просмотры страниц: ' . fmt_n($a['pageviews']) . delta($a['pageviews'], $b['pageviews']);
+    } else {
+        $L[] = '👥 Журнал сервера не найден — посетители не посчитаны.';
+    }
+    $ds = ['date1' => $start->format('Y-m-d'), 'date2' => $last->format('Y-m-d')];
+    $t = ym($ds + ['metrics' => 'ym:s:visits,ym:s:users,ym:s:bounceRate,ym:s:avgVisitDurationSeconds']);
+    if ($t === null) {
+        $L[] = ''; $L[] = 'ℹ️ Яндекс Метрика не подключена к сводке (нет ym_token в config.php).';
+    } elseif (isset($t['error'])) {
+        $L[] = ''; $L[] = '⚠️ Яндекс Метрика ответила ошибкой ' . $t['error'] . ' — возможно, ключ устарел.';
+    } else {
+        $tt = $t['totals'] ?? [0, 0, 0, 0];
+        $L[] = '';
+        $L[] = 'Яндекс Метрика (только согласившиеся на cookie):';
+        $L[] = '• визиты ' . fmt_n($tt[0]) . ', посетители ' . fmt_n($tt[1]) . ', отказы ' . round($tt[2]) . '%, среднее время ' . gmdate('i:s', (int)$tt[3]);
+        $src = ym($ds + ['metrics' => 'ym:s:visits', 'dimensions' => 'ym:s:lastTrafficSource', 'sort' => '-ym:s:visits', 'limit' => 6]);
+        if (!empty($src['data'])) { $p = []; foreach ($src['data'] as $r) $p[] = mb_strtolower($r['dimensions'][0]['name']) . ' ' . fmt_n($r['metrics'][0]); $L[] = '• источники: ' . implode(', ', $p); }
+        $dev = ym($ds + ['metrics' => 'ym:s:visits', 'dimensions' => 'ym:s:deviceCategory', 'sort' => '-ym:s:visits']);
+        if (!empty($dev['data'])) { $sum = array_sum(array_map(fn($r) => $r['metrics'][0], $dev['data'])) ?: 1; $p = []; foreach ($dev['data'] as $r) $p[] = mb_strtolower($r['dimensions'][0]['name']) . ' ' . round($r['metrics'][0] / $sum * 100) . '%'; $L[] = '• устройства: ' . implode(', ', $p); }
+        $q = ym($ds + ['metrics' => 'ym:s:visits', 'dimensions' => 'ym:s:lastSearchPhrase', 'sort' => '-ym:s:visits', 'limit' => 7]);
+        $qs = []; foreach ($q['data'] ?? [] as $r) { $n = $r['dimensions'][0]['name'] ?? ''; if ($n) $qs[] = '«' . $n . '» — ' . fmt_n($r['metrics'][0]); }
+        if ($qs) { $L[] = ''; $L[] = '🔎 Поисковые запросы:'; foreach ($qs as $x) $L[] = '• ' . $x; }
+    }
+    if (!empty($a['pages'])) { $L[] = ''; $L[] = '📌 Популярные страницы:'; foreach ($a['pages'] as $p => $n) $L[] = '• ' . ($p === '/' ? 'главная' : urldecode($p)) . ' — ' . fmt_n($n); }
+    if (!empty($a['refs'])) { $L[] = ''; $L[] = '🔗 Откуда переходили:'; foreach ($a['refs'] as $h => $n) $L[] = '• ' . $h . ' — ' . fmt_n($n); }
+    $r = tg('sendMessage', ['chat_id' => $c['tg_chat_id'], 'text' => implode("\n", $L), 'disable_web_page_preview' => true]);
+    if (!empty($r['ok'])) { if (!$force) file_put_contents($mark, $week); logmsg('сводка отправлена'); }
+}
+
+// первая пробная сводка — один раз сразу после установки
+if (!is_file($HOME . '/.report_first')) { @file_put_contents($HOME . '/.report_first', date('c')); weekly_report(true); }
+weekly_report(($argv[1] ?? '') === 'report');
+if (($argv[1] ?? '') === 'report') exit;
+
 drafts_answers();   // сначала нажатия: одобренное сразу выкладывается ниже в этом же запуске
 drafts_notify();
 
