@@ -12,7 +12,7 @@ E = html.escape
 ICON_PHONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>'
 ICON_TG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.7 19.5c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.2l-4.8-1.5c-1-.3-1-1 .2-1.5L20.6 3c.9-.3 1.6.2 1.3 1.3z"/></svg>'
 
-NAV = [("/#services","Направления"),("/ob-advokate/","Об адвокате"),("/praktika/","Практика"),("/#media","В СМИ"),("/articles/","Статьи"),("/#contacts","Контакты")]
+NAV = [("/#services","Направления"),("/ob-advokate/","Об адвокате"),("/praktika/","Практика"),("/#media","В СМИ"),("/articles/","Статьи"),("/kalkulyator-razmera/","Калькулятор"),("/#contacts","Контакты")]
 
 def head(title, desc, path, og_type="website", extra=""):
     url = SITE + path
