@@ -215,7 +215,7 @@ function weekly_report($force = false) {
 }
 
 // первая пробная сводка — один раз сразу после установки
-if (!is_file($HOME . '/.report_first')) { @file_put_contents($HOME . '/.report_first', date('c')); weekly_report(true); }
+if (!is_file($HOME . '/.report_first_ym')) { @file_put_contents($HOME . '/.report_first_ym', date('c')); weekly_report(true); }
 weekly_report(($argv[1] ?? '') === 'report');
 if (($argv[1] ?? '') === 'report') exit;
 
