@@ -444,3 +444,7 @@ a.case__head{text-decoration:none}
   .page-head+.section--dark .about__photo{margin-top:0}
   .page-head+.section--dark{padding-top:8px}
 }
+/* заголовки страниц — шрифтом логотипа */
+h1{font-family:"Forum",var(--serif);font-weight:400;letter-spacing:.01em;line-height:1.08}
+.hero h1{font-size:clamp(44px,5.4vw,68px)}
+@media (max-width:820px){.hero h1{font-size:44px}}
