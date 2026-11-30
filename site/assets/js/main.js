@@ -44,6 +44,36 @@
     });
   });
 
+
+  // Пошаговая форма «Что случилось?»
+  var Q2={
+    'Задержали меня или близкого':['Когда задержали?',['Сейчас или сегодня','Вчера или раньше'],['Сейчас или сегодня']],
+    'Пришли с обыском':['Обыск идёт сейчас?',['Да, прямо сейчас','Уже прошёл'],['Да, прямо сейчас']],
+    'Вызвали на допрос':['В каком статусе вызывают?',['Свидетель','Подозреваемый или обвиняемый','Не знаю']],
+    'Возбуждено дело, идёт следствие':['Есть ли сейчас защитник?',['Адвокат по назначению','Нет защитника','Есть, хочу сменить']],
+    'Дело в суде или нужна апелляция':['На какой стадии?',['Суд ещё идёт','Приговор или решение уже вынесены']],
+    'Гражданский или арбитражный спор':['Ваша роль в споре',['Хочу подать иск','Ко мне предъявили иск','Нужна апелляция']]
+  };
+  d.querySelectorAll('form.js-form').forEach(function(f){
+    var s2=f.querySelector('[data-step="2"]'); if(!s2) return;
+    var q2=s2.querySelector('.js-q2'), ch=s2.querySelector('.js-q2-chips'), urg=f.querySelector('.urgent');
+    f.addEventListener('change',function(e){
+      var t=e.target; if(!t||t.type!=='radio') return;
+      if(t.name==='situation'){
+        var q=Q2[t.value]; ch.innerHTML=''; urg.hidden=true;
+        if(!q){s2.hidden=true;return;}
+        q2.textContent=q[0];
+        q[1].forEach(function(v){var l=d.createElement('label');l.className='chip';l.innerHTML='<input type="radio" name="detail"><span></span>';l.firstChild.value=v;l.lastChild.textContent=v;ch.appendChild(l);});
+        s2.hidden=false;
+      }
+      if(t.name==='detail'){
+        var sit=(f.querySelector('input[name=situation]:checked')||{}).value, q=Q2[sit];
+        urg.hidden=!(q&&q[2]&&q[2].indexOf(t.value)>=0);
+      }
+    });
+    f.addEventListener('reset',function(){s2.hidden=true;urg.hidden=true;ch.innerHTML='';});
+  });
+
   // Отправка формы
   d.querySelectorAll('form.js-form').forEach(function(f){
     f.addEventListener('submit',function(e){

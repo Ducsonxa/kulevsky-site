@@ -27,15 +27,19 @@ $name    = $clean($_POST['name'] ?? '', 80);
 $phone   = $clean($_POST['phone'] ?? '', 30);
 $message = $clean($_POST['message'] ?? '', 2000);
 $consent = !empty($_POST['consent']);
+$situation = $clean($_POST['situation'] ?? '', 80);
+$detail    = $clean($_POST['detail'] ?? '', 80);
+$urgent    = in_array($detail, ['Сейчас или сегодня', 'Да, прямо сейчас'], true);
 
 $digits = preg_replace('/\D/', '', $phone);
 if (strlen($digits) < 11 || !$consent) out(false, 422);
 
 $date = date('d.m.Y H:i');
-$text = "Новая заявка с сайта kulevsky.ru\n"
+$text = ($urgent ? "🔴 СРОЧНО\n" : "") . "Новая заявка с сайта kulevsky.ru\n"
       . "Дата: $date\n"
       . "Имя: " . ($name ?: '—') . "\n"
       . "Телефон: $phone\n"
+      . ($situation ? "Ситуация: $situation" . ($detail ? " — $detail" : '') . "\n" : '')
       . "Сообщение: " . ($message ?: '—') . "\n"
       . "Согласие на обработку ПДн: да";
 

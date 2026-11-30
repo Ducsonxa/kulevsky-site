@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import os, re, json, html, datetime
+from faq_extra import FAQ_EXTRA
 from data import *
 
 import os
@@ -11,7 +12,7 @@ E = html.escape
 ICON_PHONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>'
 ICON_TG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.7 19.5c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.2l-4.8-1.5c-1-.3-1-1 .2-1.5L20.6 3c.9-.3 1.6.2 1.3 1.3z"/></svg>'
 
-NAV = [("/#services","Услуги"),("/ob-advokate/","Об адвокате"),("/praktika/","Практика"),("/#media","В СМИ"),("/articles/","Статьи"),("/#contacts","Контакты")]
+NAV = [("/#services","Направления"),("/ob-advokate/","Об адвокате"),("/praktika/","Практика"),("/#media","В СМИ"),("/articles/","Статьи"),("/#contacts","Контакты")]
 
 def head(title, desc, path, og_type="website", extra=""):
     url = SITE + path
@@ -34,7 +35,7 @@ def head(title, desc, path, og_type="website", extra=""):
 <link rel="icon" href="/favicon.ico?v=2" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32x32.png?v=2">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=2">
-<link rel="stylesheet" href="/assets/css/style.css?v=12">
+<link rel="stylesheet" href="/assets/css/style.css?v=14">
 {extra}
 </head>
 <body>
@@ -87,7 +88,7 @@ def foot():
  <button class="btn btn--accent" data-ok>Принять</button>
  <button class="btn btn--line" data-no>Отклонить</button>
 </div>
-<script src="/assets/js/main.js?v=4" defer></script>
+<script src="/assets/js/main.js?v=5" defer></script>
 </body>
 </html>
 '''
@@ -136,10 +137,14 @@ def case_html(c):
  <div class="case__body"><h3><a href="{case_url(c)}">{E(title)}</a></h3><p>{E(text)}</p><div class="case__links"><a class="case__page" href="{case_url(c)}">О деле →</a>{ls}</div></div>
 </article>'''
 
+SIT_OPTIONS = ["Задержали меня или близкого","Пришли с обыском","Вызвали на допрос","Возбуждено дело, идёт следствие","Дело в суде или нужна апелляция","Гражданский или арбитражный спор","Другое"]
 def form_html(idp="f1"):
     return f'''<form class="form js-form" action="/send.php" method="post" novalidate>
  <h3>Оставьте заявку</h3>
  <p class="sub">Адвокат перезвонит в ближайшее время. Не указывайте в заявке сведения, которые не готовы доверить онлайн-форме — подробности обсудим лично.</p>
+ <fieldset class="steps-q" data-step="1"><legend>Что случилось?</legend><div class="chips">{''.join(f'<label class="chip"><input type="radio" name="situation" value="{E(v)}"><span>{E(v)}</span></label>' for v in SIT_OPTIONS)}</div></fieldset>
+ <fieldset class="steps-q" data-step="2" hidden><legend class="js-q2"></legend><div class="chips js-q2-chips"></div></fieldset>
+ <div class="urgent" hidden><b>Это срочно — лучше позвонить прямо сейчас.</b><a class="btn btn--accent" href="tel:{PHONE_RAW}">{ICON_PHONE} {PHONE}</a><span>Или оставьте номер ниже — перезвоню в приоритетном порядке.</span></div>
  <div class="field"><label for="{idp}-name">Как к вам обращаться</label><input id="{idp}-name" name="name" autocomplete="name" maxlength="80"></div>
  <div class="field"><label for="{idp}-phone">Телефон *</label><input id="{idp}-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="+7 (___) ___-__-__"></div>
  <div class="field"><label for="{idp}-msg">Коротко о ситуации</label><textarea id="{idp}-msg" name="message" maxlength="2000"></textarea></div>
@@ -224,15 +229,39 @@ PREVIEW = {s:i for s,i,_ in ARTS}
 from articles import ARTICLES, UPDATED
 SVC_TITLES = {s["slug"]: s["title"] for s in SERVICES}
 SVC_TITLES.update({x["slug"]: x["h1"] for x in SITUATIONS})
+
+AUTHOR_LD = {"@type":"Person","name":"Кулевский Константин Юрьевич","jobTitle":"Адвокат",
+  "identifier":"Реестровый номер "+REG_NUM,"url":SITE+"/ob-advokate/",
+  "memberOf":{"@type":"Organization","name":"Адвокатская палата Ленинградской области"},
+  "knowsAbout":["Уголовное право","Уголовный процесс","Дела о наркотиках, ст. 228 УК РФ","Гражданские споры"]}
+def faq_block(slug):
+    qa = FAQ_EXTRA.get(slug)
+    if not qa: return '', None
+    html_ = '<h2>Частые вопросы</h2><div class="faq" style="margin-top:10px">' + ''.join(f'<details><summary>{E(q)}</summary><p>{E(a)}</p></details>' for q,a in qa) + '</div>'
+    ld_ = {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in qa]}
+    return html_, ld_
+def faq_from_html(body):
+    """FAQPage из заголовков-вопросов статьи: <h2>…?</h2> и первый абзац после него."""
+    import re as _re, html as _h
+    out=[]
+    for m in _re.finditer(r'<h2[^>]*>(.*?)</h2>\s*(<p[^>]*>.*?</p>)', body, _re.S):
+        q=_re.sub('<[^>]+>','',m.group(1)).strip()
+        if not q.endswith('?'): continue
+        a=_h.unescape(_re.sub('<[^>]+>','',m.group(2))).strip()
+        if len(a)>40: out.append({"@type":"Question","name":_h.unescape(q),"acceptedAnswer":{"@type":"Answer","text":a}})
+    return {"@context":"https://schema.org","@type":"FAQPage","mainEntity":out} if len(out)>=2 else None
 articles = []
 for A in ARTICLES:
     slug, img, cat, h1, desc = A["slug"], A["img"], A["cat"], A["h1"], A["desc"]
     teaser = A["short"][:200].rsplit(' ',1)[0]+'…'
     articles.append(dict(slug=slug,title=A["title"],desc=desc,teaser=teaser,prev=img))
     ld = [{"@context":"https://schema.org","@type":"Article","headline":h1,"description":desc,
-          "author":{"@type":"Person","name":"Кулевский Константин Юрьевич","jobTitle":"Адвокат","identifier":"Реестровый номер "+REG_NUM},
+          "author":AUTHOR_LD,
           "publisher":{"@type":"Organization","name":"Адвокатский кабинет Кулевского К.Ю."},
           "dateModified":"-".join(reversed(UPDATED.split("."))),"mainEntityOfPage":f"{SITE}/{slug}/","image":f"{SITE}/assets/img/{img}.jpg","inLanguage":"ru"}]
+    _fh, _fq = faq_block(slug)
+    _fq = _fq or faq_from_html(A["body"])
+    if _fq: ld.append(_fq)
     rel_links = ''.join(f'<a href="/{s}/">{E(SVC_TITLES[s])} →</a>' for s in A["services"] if s in SVC_TITLES)
     write(f'/{slug}/', head(f'{A["title"]} — адвокат Кулевский К.Ю.', desc, f'/{slug}/', "article", jsonld(ld)) + f'''
 <section class="page-head"><div class="wrap">
@@ -246,7 +275,8 @@ for A in ARTICLES:
   <figure>{pic("/assets/img/"+img, h1, lazy=False, w=1200, h=675)}</figure>
   <div class="tldr"><b>Коротко</b><p>{E(A["short"])}</p></div>
   {A["body"]}
-  <div class="author"><div><b>Автор — Кулевский Константин Юрьевич</b><span>Адвокат, реестровый № {REG_NUM}, Адвокатская палата Ленинградской области. Адвокатский кабинет в Санкт-Петербурге, практика с 2015 года.</span></div><a class="btn btn--line" href="#contacts">Задать вопрос</a></div>
+  {_fh}
+  <div class="author"><div><b>Автор — <a href="/ob-advokate/">Кулевский Константин Юрьевич</a></b><span>Адвокат, реестровый № {REG_NUM}, Адвокатская палата Ленинградской области. Адвокатский кабинет в Санкт-Петербурге, практика с 2015 года.</span></div><a class="btn btn--line" href="#contacts">Задать вопрос</a></div>
   <h2>По теме</h2><div class="sits">{rel_links}</div>
   <p class="disclaimer">Статья носит информационный характер и не является юридической консультацией. Номера судебных актов приведены для самостоятельной проверки. Оценка конкретной ситуации возможна только после изучения документов.</p>
  </article>
@@ -269,7 +299,7 @@ write('/articles/', head('Статьи адвоката о судебной пр
 <section class="section"><div class="wrap"><div class="posts" style="margin-top:0">{posts_html(articles)}</div></div></section>
 ''' + contacts_section() + foot())
 
-# ---------- страницы услуг ----------
+# ---------- страницы направлений ----------
 for s in SERVICES:
     cs = [c for c in CASES if c[0] in s["cats"]]
     if s.get("only228"): cs = [c for c in cs if '228' in c[2]+c[3] or 'наркот' in (c[2]+c[3]).lower() or 'психотроп' in (c[2]+c[3]).lower()]
@@ -280,13 +310,14 @@ for s in SERVICES:
     rel = [a for a in articles if (s["slug"] in ("advokat-po-228","zashchita-po-ugolovnym-delam") and "moratorium" not in a["slug"]) or (s["slug"]=="grazhdanskie-dela" and "moratorium" in a["slug"])]
     write(f'/{s["slug"]}/', head(s["h1"]+' — Кулевский К.Ю.', s["desc"], f'/{s["slug"]}/', extra=jsonld(faq_ld)) + f'''
 <section class="page-head"><div class="wrap">
- <div class="crumbs"><a href="/">Главная</a> / <a href="/#services">Услуги</a></div>
+ <div class="crumbs"><a href="/">Главная</a> / <a href="/#services">Направления</a></div>
  <h1>{E(s["h1"])}</h1><p class="lead">{E(s["lead"])}</p>
  <div class="hero__cta" style="margin-top:28px"><a class="btn btn--accent" href="#contacts">Оставить заявку</a><a class="btn btn--ghost" href="tel:{PHONE_RAW}">{ICON_PHONE} {PHONE}</a></div>
 </div></section>
 <section class="section"><div class="wrap content">
  <div class="prose">{s["body"]}
   <h2>Стоимость</h2>{prices_html()}
+  {'<div class="calc-promo"><div><b>Калькулятор размера по УК РФ</b><span>Наркотики, кража и мошенничество, взятки, налоги — какая часть статьи и санкция.</span></div><a class="btn btn--line" href="/kalkulyator-razmera/">Открыть калькулятор →</a></div>' if s['slug'] in ('advokat-po-228','zashchita-po-ugolovnym-delam') else ''}
   {('<h2>Частые вопросы</h2><div class="faq" style="margin-top:10px">'+''.join(f'<details><summary>{E(q)}</summary><p>{E(a)}</p></details>' for q,a in SERVICE_FAQ.get(s["slug"],[]))+'</div>') if SERVICE_FAQ.get(s["slug"]) else ''}
   {('<h2>Если ситуация срочная</h2><div class="sits">'+''.join(f'<a href="/{x["slug"]}/">{E(x["h1"])} →</a>' for x in SITUATIONS)+'</div>') if s["slug"] in ("zashchita-po-ugolovnym-delam","advokat-po-228") else ''}
  </div>
@@ -305,7 +336,10 @@ for s in SERVICES:
 # ---------- страницы ситуаций ----------
 crim_cases = [c for c in CASES if c[0]=='crim']
 for x in SITUATIONS:
-    ld = {"@context":"https://schema.org","@type":"Article","headline":x["h1"],"description":x["desc"],"author":{"@type":"Person","name":"Кулевский Константин Юрьевич"},"mainEntityOfPage":f"{SITE}/{x['slug']}/","inLanguage":"ru"}
+    ld = [{"@context":"https://schema.org","@type":"Article","headline":x["h1"],"description":x["desc"],"author":AUTHOR_LD,"dateModified":"-".join(reversed(UPDATED.split("."))),"mainEntityOfPage":f"{SITE}/{x['slug']}/","inLanguage":"ru"}]
+    _fh, _fq = faq_block(x["slug"])
+    _fq = _fq or faq_from_html(x["body"])
+    if _fq: ld.append(_fq)
     cs = [c for c in crim_cases if ('76.2' in c[3])] if x["slug"]=="sudebnyy-shtraf" else crim_cases[:3]
     write(f'/{x["slug"]}/', head(x["h1"]+' — адвокат в Санкт-Петербурге', x["desc"], f'/{x["slug"]}/', "article", jsonld(ld)) + f'''
 <section class="page-head"><div class="wrap">
@@ -315,6 +349,8 @@ for x in SITUATIONS:
 </div></section>
 <section class="section"><div class="wrap content">
  <div class="prose">{x["body"]}
+  {_fh}
+  <div class="calc-promo"><div><b>Калькулятор размера по УК РФ</b><span>Наркотики, кража и мошенничество, взятки, налоги — какая часть статьи и санкция.</span></div><a class="btn btn--line" href="/kalkulyator-razmera/">Открыть калькулятор →</a></div>
   <p class="disclaimer">Материал носит информационный характер и не заменяет консультацию по конкретной ситуации.</p>
   <h2>Другие ситуации</h2><div class="sits">{''.join(f'<a href="/{y["slug"]}/">{E(y["h1"])} →</a>' for y in SITUATIONS if y is not x)}</div>
  </div>
@@ -376,10 +412,11 @@ write('/', head('Адвокат в Санкт-Петербурге — Куле�
 </div></section>
 
 <section class="section" id="services"><div class="wrap">
- <span class="eyebrow">Услуги</span>
+ <span class="eyebrow">Направления</span>
  <h2>С чем я помогаю</h2>
  <p class="lead">Веду дела лично — от первой консультации до обжалования судебного решения.</p>
  <div class="cards">{cards}</div>
+ <div class="calc-promo"><div><b>Калькулятор размера по УК РФ</b><span>Наркотики, кража и мошенничество, взятки, налоги — какая часть статьи и санкция.</span></div><a class="btn btn--line" href="/kalkulyator-razmera/">Открыть калькулятор →</a></div>
 </div></section>
 
 <section class="section section--dark" id="about"><div class="wrap about">
@@ -501,7 +538,7 @@ for c in CASES:
   <ul>{ls}</ul>
   {('<h2>Что важно знать</h2>'+mm) if mm else ''}
   <p class="disclaimer">Сведения о доверителе не раскрываются. Результат по каждому делу зависит от его обстоятельств и не означает, что такой же исход возможен в другом деле.</p>
-  <h2>Похожие дела</h2><div class="sits">{''.join(f'<a href="{case_url(x)}">{E(x[2])} →</a>' for x in same)}<a href="/{svc}/">{E(svc_t)} — услуги и цены →</a></div>
+  <h2>Похожие дела</h2><div class="sits">{''.join(f'<a href="{case_url(x)}">{E(x[2])} →</a>' for x in same)}<a href="/{svc}/">{E(svc_t)} — подробнее и стоимость →</a></div>
  </article>
  <aside class="aside">
   <h3>Похожая ситуация?</h3>
@@ -645,8 +682,68 @@ legal('/soglasie/','Согласие на обработку персональ�
 open(OUT+'/404.html','w',encoding='utf-8').write(head('Страница не найдена','Страница не найдена','/404.html').replace('<link rel="canonical" href="https://kulevsky.ru/404.html">','<meta name="robots" content="noindex">') + f'''
 <section class="page-head" style="padding:120px 0"><div class="wrap"><span class="eyebrow">Ошибка 404</span><h1>Страница не найдена</h1><p class="lead">Возможно, она переехала. Перейдите на главную или позвоните: <a href="tel:{PHONE_RAW}" style="color:#fff">{PHONE}</a></p><div class="hero__cta" style="margin-top:28px"><a class="btn btn--accent" href="/">На главную</a></div></div></section>''' + foot())
 
+
+# ---------- калькулятор размеров ----------
+from calc import DRUGS, DRUG_SANCT, MONEY
+CALC_URL = '/kalkulyator-razmera/'
+_calc_data = json.dumps({"drugs":DRUGS,"ds":DRUG_SANCT,"money":MONEY}, ensure_ascii=False)
+_calc_faq = [
+ ("Как определяется размер наркотика — по чистому веществу или по смеси?",
+  "По массе всей смеси, если наркотическое средство из списка I входит в её состав, независимо от его содержания (постановление Правительства РФ № 1002). Для марихуаны и масла каннабиса — масса после высушивания."),
+ ("Что делать, если масса близка к порогу?",
+  "Проверить экспертизу: как взвешивали, высушивали ли вещество, учтена ли упаковка, нет ли расхождения между справкой об исследовании и заключением эксперта. Разница в долю грамма меняет часть статьи."),
+ ("Кто решает, значительный ли ущерб гражданину?",
+  "Суд — с учётом имущественного положения потерпевшего (дохода, иждивенцев, значимости вещи), но не менее 5 000 рублей (примечание 2 к ст. 158 УК РФ)."),
+ ("Можно ли избежать ответственности по налоговым статьям?",
+  "Лицо, впервые совершившее преступление по ст. 198 или 199 УК РФ, освобождается от уголовной ответственности, если полностью возместит ущерб бюджету (ст. 76.1 УК РФ)."),
+]
+_calc_ld = [{"@context":"https://schema.org","@type":"WebApplication","name":"Калькулятор размера наркотиков и ущерба по УК РФ","url":SITE+CALC_URL,"applicationCategory":"UtilityApplication","operatingSystem":"Any","inLanguage":"ru","author":AUTHOR_LD,"offers":{"@type":"Offer","price":"0","priceCurrency":"RUB"}},
+            {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in _calc_faq]}]
+write(CALC_URL, head('Калькулятор: значительный, крупный и особо крупный размер — наркотики, ущерб, взятки, налоги', 'Узнайте, какой размер по УК РФ: наркотики (ст. 228, 228.1), кража и мошенничество, взятки, неуплата налогов. Часть статьи и санкция — бесплатно, без регистрации.', CALC_URL, "website", jsonld(_calc_ld)) + f"""
+<section class="page-head"><div class="wrap">
+ <div class="crumbs"><a href="/">Главная</a> / <a href="/zashchita-po-ugolovnym-delam/">Уголовная защита</a></div>
+ <h1>Калькулятор размера по УК РФ</h1>
+ <p class="lead">Выберите, что изъято или вменяется, введите массу или сумму — калькулятор покажет размер, часть статьи и санкцию.</p>
+</div></section>
+<section class="section"><div class="wrap content">
+ <div class="prose">
+  <div class="calc" id="calc">
+   <div class="calc__tabs" role="tablist">
+    <button type="button" class="calc__tab is-on" data-tab="drug" role="tab" aria-selected="true">Наркотики</button>
+    <button type="button" class="calc__tab" data-tab="money" role="tab" aria-selected="false">Деньги: ущерб, взятка, налоги</button>
+   </div>
+   <div class="calc__pane" data-pane="drug">
+    <label>Вещество<select id="c-drug"></select></label>
+    <label>Масса, граммов<input id="c-mass" type="number" inputmode="decimal" min="0" step="any" placeholder="например, 1,2"></label>
+   </div>
+   <div class="calc__pane" data-pane="money" hidden>
+    <label>Статья<select id="c-art"></select></label>
+    <label>Сумма, рублей<input id="c-sum" type="number" inputmode="numeric" min="0" step="any" placeholder="например, 300000"></label>
+   </div>
+   <div class="calc__res" id="c-res" aria-live="polite"><p class="calc__hint">Введите значение — результат появится здесь.</p></div>
+   <p class="calc__note">Пороги сверены {UPDATED}: постановление Правительства РФ от 01.10.2012 № 1002; примечания к ст. 158, 159, 198, 199, 290 УК РФ (в ред. Федерального закона от 06.04.2024 № 79-ФЗ). Калькулятор не учитывает другие признаки (группа лиц, способ, места сбыта) и не заменяет консультацию.</p>
+  </div>
+  <h2>Как пользоваться результатом</h2>
+  <p>Размер — один из главных признаков, от которого зависит часть статьи и срок. Но квалификацию определяют и другие обстоятельства: цель (хранение или сбыт), группа лиц, способ совершения, роль каждого участника. Поэтому результат калькулятора — ориентир для разговора с адвокатом, а не прогноз приговора.</p>
+  <p>Если масса или сумма близки к порогу, особенно важно проверить экспертизу и расчёт: ошибка во взвешивании, учёт упаковки или неверная оценка имущества могут изменить часть статьи.</p>
+  <h2>Частые вопросы</h2>
+  <div class="faq" style="margin-top:10px">{''.join(f'<details><summary>{E(q)}</summary><p>{E(a)}</p></details>' for q,a in _calc_faq)}</div>
+  <p class="disclaimer">Калькулятор носит справочный характер. Пороговые значения могут меняться — проверяйте действующую редакцию закона. Оценка конкретного дела возможна только после изучения материалов.</p>
+ </div>
+ <aside class="aside">
+  <h3>Нужна оценка вашего дела?</h3>
+  <p>Консультация — от 5 000 ₽, выезд адвоката — от 25 000 ₽.</p>
+  <a class="tel" href="tel:{PHONE_RAW}">{PHONE}</a>
+  <a class="btn btn--accent" href="#contacts">Оставить заявку</a>
+  <a class="btn btn--ghost" href="{TG}" target="_blank" rel="noopener">{ICON_TG} Telegram</a>
+ </aside>
+</div></section>
+<script>window.CALC={_calc_data};</script>
+<script src="/assets/js/calc.js?v=1" defer></script>
+""" + contacts_section() + foot())
+
 # ---------- sitemap, robots ----------
-urls = ['/','/articles/','/praktika/','/ob-advokate/']+case_pages+[f'/{s["slug"]}/' for s in SERVICES]+[f'/{x["slug"]}/' for x in SITUATIONS]+[f'/{a["slug"]}/' for a in articles]+['/policy/','/soglasie/']
+urls = ['/','/articles/','/praktika/','/ob-advokate/',CALC_URL]+case_pages+[f'/{s["slug"]}/' for s in SERVICES]+[f'/{x["slug"]}/' for x in SITUATIONS]+[f'/{a["slug"]}/' for a in articles]+['/policy/','/soglasie/']
 open(OUT+'/sitemap.xml','w',encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f' <url><loc>{SITE}{u}</loc><lastmod>{TODAY}</lastmod></url>\n' for u in urls)+'</urlset>\n')
 open(OUT+'/robots.txt','w').write(f'User-agent: *\nDisallow: /send.php\nDisallow: /config.php\n\nSitemap: {SITE}/sitemap.xml\n')
 print('pages:',len(urls)+1)
