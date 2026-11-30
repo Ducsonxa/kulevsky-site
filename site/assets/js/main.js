@@ -58,7 +58,7 @@
   };
   d.querySelectorAll('form.js-form').forEach(function(f){
     var s2=f.querySelector('[data-step="2"]'); if(!s2) return;
-    var q2=s2.querySelector('.js-q2'), ch=s2.querySelector('.js-q2-chips'), urg=f.querySelector('.urgent');
+    var q2=s2.querySelector('.js-q2'), ch=s2.querySelector('.js-q2-chips'), urg=f.querySelector('.form-urgent');
     f.addEventListener('change',function(e){
       var t=e.target; if(!t||t.type!=='radio') return;
       if(t.name==='situation'){

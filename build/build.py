@@ -35,7 +35,7 @@ def head(title, desc, path, og_type="website", extra=""):
 <link rel="icon" href="/favicon.ico?v=2" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32x32.png?v=2">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=2">
-<link rel="stylesheet" href="/assets/css/style.css?v=17">
+<link rel="stylesheet" href="/assets/css/style.css?v=18">
 {extra}
 </head>
 <body>
@@ -88,7 +88,7 @@ def foot():
  <button class="btn btn--accent" data-ok>Принять</button>
  <button class="btn btn--line" data-no>Отклонить</button>
 </div>
-<script src="/assets/js/main.js?v=6" defer></script>
+<script src="/assets/js/main.js?v=7" defer></script>
 </body>
 </html>
 '''
@@ -144,7 +144,7 @@ def form_html(idp="f1"):
  <p class="sub">Адвокат перезвонит в ближайшее время. Не указывайте в заявке сведения, которые не готовы доверить онлайн-форме — подробности обсудим лично.</p>
  <fieldset class="steps-q" data-step="1"><legend>Что случилось?</legend><div class="chips">{''.join(f'<label class="chip"><input type="radio" name="situation" value="{E(v)}"><span>{E(v)}</span></label>' for v in SIT_OPTIONS)}</div></fieldset>
  <fieldset class="steps-q" data-step="2" hidden><legend class="js-q2"></legend><div class="chips js-q2-chips"></div></fieldset>
- <div class="urgent" hidden><b>Это срочно — лучше позвонить прямо сейчас.</b><a class="btn btn--accent" href="tel:{PHONE_RAW}">{ICON_PHONE} {PHONE}</a><span>Или оставьте номер ниже — перезвоню в приоритетном порядке.</span></div>
+ <div class="form-urgent" hidden><b>Это срочно — лучше позвонить прямо сейчас.</b><a class="btn btn--accent" href="tel:{PHONE_RAW}">{ICON_PHONE} {PHONE}</a><span>Или оставьте номер ниже — перезвоню в приоритетном порядке.</span></div>
  <div class="field"><label for="{idp}-name">Как к вам обращаться</label><input id="{idp}-name" name="name" autocomplete="name" maxlength="80"></div>
  <div class="field"><label for="{idp}-phone">Телефон *</label><input id="{idp}-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="+7 (___) ___-__-__"></div>
  <div class="field"><label for="{idp}-msg">Коротко о ситуации</label><textarea id="{idp}-msg" name="message" maxlength="2000"></textarea></div>
