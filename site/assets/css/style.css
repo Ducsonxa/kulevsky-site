@@ -432,3 +432,13 @@ a.case__head{text-decoration:none}
 .pam{display:block;background:#fff;border:1px dashed var(--accent);border-radius:var(--r);padding:14px 18px;margin:0 0 28px;font-weight:600;text-decoration:none;color:inherit}
 .pam:hover{background:#fbeaea}
 .pam span{font-weight:400;color:var(--muted)}
+/* шапка внутренних страниц: без лишних пустот, особенно на телефоне */
+.page-head+.section--dark{padding-top:24px}
+@media (max-width:820px){
+  .page-head{padding:28px 0 26px}
+  .page-head .crumbs{margin-bottom:14px}
+  .page-head .lead{font-size:17px;margin-bottom:0}
+  .page-head+.section{padding-top:36px}
+  .page-head+.section--dark .about__photo{margin-top:0}
+  .page-head+.section--dark{padding-top:8px}
+}
