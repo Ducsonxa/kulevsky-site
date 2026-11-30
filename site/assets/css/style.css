@@ -1,4 +1,5 @@
 /* Адвокатский кабинет Кулевского К.Ю. — основной стиль */
+@font-face{font-family:"Forum";src:url(../fonts/forum.woff) format("woff");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"Lora";src:url(../fonts/lora.woff) format("woff");font-weight:400 700;font-style:normal;font-display:swap}
 :root{
   --ink:#0f0f11; --ink-2:#17171a; --ink-3:#222226;
@@ -361,12 +362,13 @@ a.case__head{text-decoration:none}
 .meta-line{font-size:14px;color:var(--muted);border-left:3px solid var(--accent);padding-left:12px}
 /* Логотип: фамилия-знак */
 .logo{display:flex;align-items:center;gap:12px}
-.logo .logo__mark{flex:none;width:40px;height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid rgba(255,255,255,.22);font:700 21px/1 var(--serif);color:#f5f2ec}
-.logo__mark::after{content:"";width:17px;height:2px;background:var(--accent)}
-.logo__txt{display:flex;flex-direction:column}
-.logo .logo__txt b{font:600 17px/1.1 var(--serif);letter-spacing:.16em;color:#f5f2ec}
-.logo .logo__txt span{font-size:12px;letter-spacing:.04em;margin-top:3px}
-@media (max-width:820px){.logo .logo__mark{width:36px;height:36px;font-size:19px}.logo .logo__txt b{font-size:15px}}
+/* логотип: Forum + красный росчерк */
+.logo__txt{display:inline-flex;flex-direction:column;align-items:flex-start}
+.logo .logo__txt b{font:400 22px/1 "Forum",var(--serif);letter-spacing:.2em;color:#f5f2ec;display:flex;flex-direction:column}
+.logo__sig{display:block;width:calc(100% - .2em);height:.34em;margin:.14em 0 .2em;overflow:visible}
+.logo__sig path{fill:none;stroke:var(--accent-h);stroke-width:2;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.logo .logo__txt>span{font-size:11.5px;letter-spacing:.05em}
+@media (max-width:820px){.logo .logo__txt b{font-size:19px}.logo .logo__txt>span{font-size:11px}}
 .gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:30px}
 .gallery figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .gallery img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;transition:transform .7s ease}

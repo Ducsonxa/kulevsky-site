@@ -30,19 +30,20 @@ def head(title, desc, path, og_type="website", extra=""):
 <meta property="og:title" content="{E(title)}">
 <meta property="og:description" content="{E(desc)}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{SITE}/assets/img/og.jpg?v=2">
+<meta property="og:image" content="{SITE}/assets/img/og.jpg?v=3">
 <meta name="theme-color" content="#0f0f11">
-<link rel="icon" href="/favicon.ico?v=2" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32x32.png?v=2">
-<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=2">
-<link rel="stylesheet" href="/assets/css/style.css?v=18">
+<link rel="icon" href="/favicon.ico?v=3" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32x32.png?v=3">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=3">
+<link rel="stylesheet" href="/assets/css/style.css?v=20">
 {extra}
 </head>
 <body>
 <a class="skip" href="#main">Перейти к содержанию</a>
 <header class="header">
  <div class="wrap header__in">
-  <a class="logo" href="/" aria-label="Адвокат Кулевский — на главную"><span class="logo__mark" aria-hidden="true">К</span><span class="logo__txt"><b>КУЛЕВСКИЙ</b><span>Адвокат · Санкт-Петербург</span></span></a>
+  <a class="logo" href="/" aria-label="Адвокат Кулевский — на главную"><span class="logo__txt"><b>КУЛЕВСКИЙ<svg class="logo__sig" viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true"><path d="M4 12 C40 3 70 15 110 9 S170 4 196 6"/></svg></b><span>Адвокат · Санкт-Петербург</span></span></a>
   <nav class="nav" aria-label="Основное меню">{''.join(f'<a href="{h}">{t}</a>' for h,t in NAV)}</nav>
   <a class="header__phone" href="tel:{PHONE_RAW}">{PHONE}</a>
   <a class="btn btn--accent" href="/#contacts">Оставить заявку</a>
@@ -180,7 +181,7 @@ def jsonld(obj):
     return '<script type="application/ld+json">'+json.dumps(obj,ensure_ascii=False)+'</script>'
 
 ORG = {"@context":"https://schema.org","@type":"Attorney","name":"Адвокатский кабинет Кулевского Константина Юрьевича",
- "url":SITE,"image":SITE+"/assets/img/og.jpg?v=2","telephone":PHONE_RAW,"email":EMAIL,
+ "url":SITE,"image":SITE+"/assets/img/og.jpg?v=3","telephone":PHONE_RAW,"email":EMAIL,
  "address":{"@type":"PostalAddress","streetAddress":"ул. Коллонтай, д. 3","addressLocality":"Санкт-Петербург","addressCountry":"RU"},
  "areaServed":["Санкт-Петербург","Ленинградская область"],"priceRange":"от 5 000 ₽",
  "founder":{"@type":"Person","name":"Кулевский Константин Юрьевич","jobTitle":"Адвокат","identifier":"Реестровый номер "+REG_NUM},
