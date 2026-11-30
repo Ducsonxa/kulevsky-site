@@ -36,7 +36,7 @@ def head(title, desc, path, og_type="website", extra=""):
 <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg?v=3">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32x32.png?v=3">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=3">
-<link rel="stylesheet" href="/assets/css/style.css?v=21">
+<link rel="stylesheet" href="/assets/css/style.css?v=22">
 {extra}
 </head>
 <body>
