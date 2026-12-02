@@ -32,10 +32,10 @@ def head(title, desc, path, og_type="website", extra=""):
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{SITE}/assets/img/og.jpg?v=3">
 <meta name="theme-color" content="#0f0f11">
-<link rel="icon" href="/favicon.ico?v=3" sizes="any">
-<link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg?v=3">
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32x32.png?v=3">
-<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=3">
+<link rel="icon" href="/favicon.ico?v=4" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg?v=4">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32x32.png?v=4">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=4">
 <link rel="stylesheet" href="/assets/css/style.css?v=22">
 {extra}
 </head>

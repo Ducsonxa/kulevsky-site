@@ -33,14 +33,14 @@ def wordmark(fg,red,sub=True):
         parts.append(f'<path d="{d2}" fill="{fg}" fill-opacity=".62"/>'); H=sy2+pad
     W=w+2*pad
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.0f} {H:.0f}" width="{W:.0f}" height="{H:.0f}">'+''.join(parts)+'</svg>'
-def icon(bg=INK,fg=PAPER,red=RED,radius=0.18):
+def icon(bg=INK,fg=PAPER,red=RED,radius=0.18,bold=0):
     S=512; size=360; ch=cap_h()*size
     d,w=text_path('К',size,0,0,0)
     x=(S-w)/2; y=S*0.5+ch*0.36
     d,_=text_path('К',size,x,y,0)
     rx=f' rx="{S*radius:.0f}"' if radius else ''
     bgr=f'<rect width="{S}" height="{S}" fill="{bg}"{rx}/>' if bg else ''
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {S} {S}" width="{S}" height="{S}">{bgr}<path d="{d}" fill="{fg}"/>'+swoosh(S*0.18,y+30,S*0.64,60,24,red)+'</svg>'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {S} {S}" width="{S}" height="{S}">{bgr}<path d="{d}" fill="{fg}"'+(f' stroke="{fg}" stroke-width="{bold}" stroke-linejoin="round"' if bold else '')+'/>'+swoosh(S*0.18,y+30,S*0.64,60,24+bold*0.6,red)+'</svg>'
 files={
  'logo-dark.svg':wordmark(PAPER,RED),          # на тёмном фоне
  'logo-light.svg':wordmark('#1c1c1f',RED_L),   # на светлом фоне
@@ -49,6 +49,7 @@ files={
  'logo-mono-black.svg':wordmark('#000','#000'),
  'icon.svg':icon(),
  'icon-square.svg':icon(radius=0),
+ 'icon-small.svg':icon(bold=22),
  'icon-transparent.svg':icon(bg=None,fg='#1c1c1f',red=RED_L),
 }
 for n,s in files.items(): open(os.path.join(OUT,n),'w').write(s)

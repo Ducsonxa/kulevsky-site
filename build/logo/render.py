@@ -5,12 +5,14 @@ from PIL import Image
 HERE=os.path.abspath(os.path.dirname(__file__)); OUT=os.path.join(HERE,'out'); SITE=os.path.join(HERE,'..','..','site')
 def shot(pg,svg,w,h,path,bg='transparent'):
     pg.set_viewport_size({'width':w,'height':h})
-    pg.set_content(f'<html><body style="margin:0;background:{bg}"><img src="file://{OUT}/{svg}" style="width:{w}px;height:{h}px;display:block"></body></html>')
+    open(f'{OUT}/_t.html','w').write(f'<html><body style="margin:0;background:{bg}"><img src="{svg}" style="width:{w}px;height:{h}px;display:block"></body></html>')
+    pg.goto(f'file://{OUT}/_t.html')
     pg.wait_for_timeout(150); pg.screenshot(path=path,omit_background=(bg=='transparent'))
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--allow-file-access-from-files'])
     pg=b.new_page()
-    for s in (16,32,48,180,512): shot(pg,'icon.svg',s,s,f'{OUT}/icon-{s}.png')
+    for s in (16,32,48): shot(pg,'icon-small.svg',s,s,f'{OUT}/icon-{s}.png')
+    for s in (180,512): shot(pg,'icon.svg',s,s,f'{OUT}/icon-{s}.png')
     shot(pg,'icon-square.svg',180,180,f'{OUT}/apple-180.png')
     for n in ('logo-dark','logo-light','logo-mono-black'):
         import re; svg=open(f'{OUT}/{n}.svg').read(); W,H=map(float,re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"',svg).groups())
