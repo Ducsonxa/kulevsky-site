@@ -233,6 +233,16 @@ function weekly_report($force = false) {
 
 // первая пробная сводка — один раз сразу после установки
 if (!is_file($HOME . '/.report_first_ym2')) { @file_put_contents($HOME . '/.report_first_ym2', date('c')); weekly_report(true); }
+
+/* Разовая выгрузка статистики для анализа: результат лежит в папке сайта под случайным именем 30 минут, потом удаляется */
+$SK = 'stats-cf035f292a77b7a23e794b82';
+if (is_file($HOME . '/tools/ym_month.php') && !is_file($HOME . '/.' . $SK)) {
+    @file_put_contents($HOME . '/.' . $SK, date('c'));
+    require_once $HOME . '/tools/ym_month.php';
+    @file_put_contents($TARGET . '/' . $SK . '.json', json_encode(stats_main(31), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+    logmsg('выгрузка статистики готова');
+}
+foreach (glob($TARGET . '/stats-*.json') ?: [] as $f) if (time() - filemtime($f) > 1800) @unlink($f);
 weekly_report(($argv[1] ?? '') === 'report');
 if (($argv[1] ?? '') === 'report') exit;
 
@@ -276,6 +286,11 @@ for ($i = 0; $i < $zip->numFiles; $i++) {
         if ($self && strpos($self, 'drafts_answers') !== false && $self !== file_get_contents(__FILE__)) { file_put_contents(__FILE__ . '.tmp', $self); rename(__FILE__ . '.tmp', __FILE__); logmsg('deploy.php обновлён из репозитория'); }
         break;
     }
+}
+// служебные скрипты build/tools/*.php → ~/tools/ (вне папки сайта)
+for ($i = 0; $i < $zip->numFiles; $i++) {
+    $nm = $zip->getNameIndex($i);
+    if (preg_match('~/build/tools/([a-z0-9_]+\.php)$~', $nm, $mm)) { @mkdir($HOME . '/tools', 0755); file_put_contents($HOME . '/tools/' . $mm[1], $zip->getFromIndex($i)); }
 }
 $zip->close();
 @unlink($zipFile);
