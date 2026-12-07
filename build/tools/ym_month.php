@@ -71,3 +71,4 @@ function stats_main($days = 31) {
     return $out;
 }
 if (PHP_SAPI === 'cli' && isset($argv[0]) && realpath($argv[0]) === __FILE__) echo json_encode(stats_main((int)($argv[1] ?? 31)), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+// v2
