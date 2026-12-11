@@ -1,21 +1,43 @@
 # -*- coding: utf-8 -*-
-import os, re, json, html, datetime
+import os, re, json, html, datetime, hashlib, subprocess
 from faq_extra import FAQ_EXTRA
 from data import *
+from articles import ARTICLES, UPDATED
 
-import os
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'site')
 TODAY = datetime.date.today().isoformat()
+POLICY_DATE = '07.12.2026'
 IMGV = '9'  # меняйте при замене картинок с тем же именем
 E = html.escape
+
+def asset_v(rel):
+    p = os.path.join(OUT, rel.lstrip('/'))
+    return hashlib.md5(open(p, 'rb').read()).hexdigest()[:8] if os.path.isfile(p) else '1'
+
+CSS_V = asset_v('/assets/css/style.css')
+JS_V = asset_v('/assets/js/main.js')
+CALC_JS_V = asset_v('/assets/js/calc.js')
+ARTICLE_PATHS = {f'/{a["slug"]}/' for a in ARTICLES}
+
+def meta_title(base, suffix):
+    return f'{base}{suffix}' if len(base) <= 55 else base
+
+def breadcrumbs_ld(items):
+    return {"@context":"https://schema.org","@type":"BreadcrumbList",
+            "itemListElement":[{"@type":"ListItem","position":i+1,"name":n,"item":SITE+u} for i,(n,u) in enumerate(items)]}
 
 ICON_PHONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>'
 ICON_TG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.7 19.5c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.2l-4.8-1.5c-1-.3-1-1 .2-1.5L20.6 3c.9-.3 1.6.2 1.3 1.3z"/></svg>'
 
 NAV = [("/#services","Направления"),("/ob-advokate/","Об адвокате"),("/praktika/","Практика"),("/#media","В СМИ"),("/articles/","Статьи"),("/kalkulyator-razmera/","Калькулятор"),("/#contacts","Контакты")]
 
-def head(title, desc, path, og_type="website", extra=""):
+def nav_link(h, t, path):
+    cur = (h == path) or (h == '/praktika/' and path.startswith('/praktika/')) or (h == '/articles/' and path in ARTICLE_PATHS)
+    return f'<a href="{h}"{" aria-current=\"page\"" if cur else ""}>{t}</a>'
+
+def head(title, desc, path, og_type="website", extra="", og_img=None, og_w=1200, og_h=630):
     url = SITE + path
+    img = (SITE + og_img) if (og_img and og_img.startswith('/')) else (og_img or f'{SITE}/assets/img/og.jpg?v=3')
     return f'''<!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -30,13 +52,18 @@ def head(title, desc, path, og_type="website", extra=""):
 <meta property="og:title" content="{E(title)}">
 <meta property="og:description" content="{E(desc)}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{SITE}/assets/img/og.jpg?v=3">
+<meta property="og:image" content="{img}">
+<meta property="og:image:width" content="{og_w}">
+<meta property="og:image:height" content="{og_h}">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0f0f11">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" as="font" href="/assets/fonts/forum.woff" type="font/woff" crossorigin>
 <link rel="icon" href="/favicon.ico?v=4" sizes="any">
 <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg?v=4">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32x32.png?v=4">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png?v=4">
-<link rel="stylesheet" href="/assets/css/style.css?v=22">
+<link rel="stylesheet" href="/assets/css/style.css?v={CSS_V}">
 {extra}
 </head>
 <body>
@@ -44,7 +71,7 @@ def head(title, desc, path, og_type="website", extra=""):
 <header class="header">
  <div class="wrap header__in">
   <a class="logo" href="/" aria-label="Адвокат Кулевский — на главную"><span class="logo__txt"><b>КУЛЕВСКИЙ<svg class="logo__sig" viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true"><path d="M4 12 C40 3 70 15 110 9 S170 4 196 6"/></svg></b><span>Адвокат · Санкт-Петербург</span></span></a>
-  <nav class="nav" aria-label="Основное меню">{''.join(f'<a href="{h}">{t}</a>' for h,t in NAV)}</nav>
+  <nav class="nav" aria-label="Основное меню">{''.join(nav_link(h,t,path) for h,t in NAV)}</nav>
   <a class="header__phone" href="tel:{PHONE_RAW}">{PHONE}</a>
   <a class="btn btn--accent" href="/#contacts">Оставить заявку</a>
   <button class="burger" aria-label="Меню" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
@@ -89,7 +116,7 @@ def foot():
  <button class="btn btn--accent" data-ok>Принять</button>
  <button class="btn btn--line" data-no>Отклонить</button>
 </div>
-<script src="/assets/js/main.js?v=7" defer></script>
+<script src="/assets/js/main.js?v={JS_V}" defer></script>
 </body>
 </html>
 '''
@@ -168,7 +195,11 @@ def contacts_section():
     <li><small>Часы приёма</small>По предварительной записи</li>
     <li><small>Мессенджеры и соцсети</small><div class="socials"><a href="{TG}" target="_blank" rel="noopener">Telegram</a><a href="{VK}" target="_blank" rel="noopener">ВКонтакте</a><a href="{YT}" target="_blank" rel="noopener">YouTube</a></div></li>
    </ul>
-   <iframe class="map" title="Карта: ул. Коллонтай, 3" loading="lazy" src="https://yandex.ru/map-widget/v1/?text=%D0%A1%D0%B0%D0%BD%D0%BA%D1%82-%D0%9F%D0%B5%D1%82%D0%B5%D1%80%D0%B1%D1%83%D1%80%D0%B3%2C%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%20%D0%9A%D0%BE%D0%BB%D0%BB%D0%BE%D0%BD%D1%82%D0%B0%D0%B9%2C%203&amp;z=16"></iframe>
+   <div class="map-facade" data-title="Карта: ул. Коллонтай, 3">
+    <p>Санкт-Петербург, ул. Коллонтай, д. 3</p>
+    <button class="btn btn--ghost" type="button" data-src="https://yandex.ru/map-widget/v1/?text=%D0%A1%D0%B0%D0%BD%D0%BA%D1%82-%D0%9F%D0%B5%D1%82%D0%B5%D1%80%D0%B1%D1%83%D1%80%D0%B3%2C%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%20%D0%9A%D0%BE%D0%BB%D0%BB%D0%BE%D0%BD%D1%82%D0%B0%D0%B9%2C%203&amp;z=16">Показать карту</button>
+    <a class="map-facade__link" href="https://yandex.ru/maps/?text=%D0%A1%D0%B0%D0%BD%D0%BA%D1%82-%D0%9F%D0%B5%D1%82%D0%B5%D1%80%D0%B1%D1%83%D1%80%D0%B3%2C%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%20%D0%9A%D0%BE%D0%BB%D0%BB%D0%BE%D0%BD%D1%82%D0%B0%D0%B9%2C%203" target="_blank" rel="noopener">Открыть в Яндекс Картах ↗</a>
+   </div>
   </div>
   <div>{form_html()}</div>
  </div>
@@ -227,7 +258,6 @@ ARTS = [
 ]
 PREVIEW = {s:i for s,i,_ in ARTS}
 
-from articles import ARTICLES, UPDATED
 SVC_TITLES = {s["slug"]: s["title"] for s in SERVICES}
 SVC_TITLES.update({x["slug"]: x["h1"] for x in SITUATIONS})
 
@@ -252,6 +282,7 @@ def faq_from_html(body):
         if len(a)>40: out.append({"@type":"Question","name":_h.unescape(q),"acceptedAnswer":{"@type":"Answer","text":a}})
     return {"@context":"https://schema.org","@type":"FAQPage","mainEntity":out} if len(out)>=2 else None
 articles = []
+_art_date = "-".join(reversed(UPDATED.split(".")))
 for A in ARTICLES:
     slug, img, cat, h1, desc = A["slug"], A["img"], A["cat"], A["h1"], A["desc"]
     teaser = A["short"][:200].rsplit(' ',1)[0]+'…'
@@ -259,12 +290,13 @@ for A in ARTICLES:
     ld = [{"@context":"https://schema.org","@type":"Article","headline":h1,"description":desc,
           "author":AUTHOR_LD,
           "publisher":{"@type":"Organization","name":"Адвокатский кабинет Кулевского К.Ю."},
-          "dateModified":"-".join(reversed(UPDATED.split("."))),"mainEntityOfPage":f"{SITE}/{slug}/","image":f"{SITE}/assets/img/{img}.jpg","inLanguage":"ru"}]
+          "datePublished":_art_date,"dateModified":_art_date,"mainEntityOfPage":f"{SITE}/{slug}/","image":f"{SITE}/assets/img/{img}.jpg","inLanguage":"ru"},
+          breadcrumbs_ld([("Главная","/"),("Статьи","/articles/"),(h1,f"/{slug}/")])]
     _fh, _fq = faq_block(slug)
     _fq = _fq or faq_from_html(A["body"])
     if _fq: ld.append(_fq)
     rel_links = ''.join(f'<a href="/{s}/">{E(SVC_TITLES[s])} →</a>' for s in A["services"] if s in SVC_TITLES)
-    write(f'/{slug}/', head(f'{A["title"]} — адвокат Кулевский К.Ю.', desc, f'/{slug}/', "article", jsonld(ld)) + f'''
+    write(f'/{slug}/', head(meta_title(A["title"], " — адвокат Кулевский К.Ю."), desc, f'/{slug}/', "article", jsonld(ld), og_img=f"/assets/img/{img}.jpg?v={IMGV}", og_w=1200, og_h=675) + f'''
 <section class="page-head"><div class="wrap">
  <div class="crumbs"><a href="/">Главная</a> / <a href="/articles/">Статьи</a></div>
  <span class="eyebrow">{cat}</span>
@@ -292,10 +324,10 @@ for A in ARTICLES:
 ''' + contacts_section() + foot())
 
 def posts_html(items):
-    return ''.join(f'''<a class="post" href="/{a["slug"]}/">{pic("/assets/img/"+a["prev"], a["title"])}<div class="post__body"><h3>{E(a["title"])}</h3><p>{E(a["teaser"])}</p></div></a>''' for a in items)
+    return ''.join(f'''<a class="post" href="/{a["slug"]}/">{pic("/assets/img/"+a["prev"], a["title"], w=1200, h=675)}<div class="post__body"><h3>{E(a["title"])}</h3><p>{E(a["teaser"])}</p></div></a>''' for a in items)
 
 # ---------- страница статей ----------
-write('/articles/', head('Статьи адвоката о судебной практике — Кулевский К.Ю.','Статьи адвоката Кулевского К.Ю. о судебной практике: дела о наркотиках, доказательства, неустойки и защита прав потребителей.','/articles/') + f'''
+write('/articles/', head('Статьи адвоката о судебной практике — Кулевский К.Ю.','Статьи адвоката Кулевского К.Ю. о судебной практике: дела о наркотиках, доказательства, неустойки и защита прав потребителей.','/articles/', extra=jsonld(breadcrumbs_ld([("Главная","/"),("Статьи","/articles/")]))) + f'''
 <section class="page-head"><div class="wrap"><div class="crumbs"><a href="/">Главная</a> / Статьи</div><h1>Статьи</h1><p class="lead">Разбираю судебную практику и типичные ошибки простым языком.</p></div></section>
 <section class="section"><div class="wrap"><div class="posts" style="margin-top:0">{posts_html(articles)}</div></div></section>
 ''' + contacts_section() + foot())
@@ -305,11 +337,12 @@ for s in SERVICES:
     cs = [c for c in CASES if c[0] in s["cats"]]
     if s.get("only228"): cs = [c for c in cs if '228' in c[2]+c[3] or 'наркот' in (c[2]+c[3]).lower() or 'психотроп' in (c[2]+c[3]).lower()]
     cs = cs[:6]
-    faq_ld = {"@context":"https://schema.org","@type":"Service","name":s["title"],"provider":ORG,"areaServed":"Санкт-Петербург и Ленинградская область","description":s["desc"]}
+    svc_ld = [{"@context":"https://schema.org","@type":"Service","name":s["title"],"provider":ORG,"areaServed":"Санкт-Петербург и Ленинградская область","description":s["desc"]},
+              breadcrumbs_ld([("Главная","/"),("Направления","/#services"),(s["h1"],f'/{s["slug"]}/')])]
     if SERVICE_FAQ.get(s["slug"]):
-        faq_ld = [faq_ld, {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in SERVICE_FAQ[s["slug"]]]}]
+        svc_ld.append({"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in SERVICE_FAQ[s["slug"]]]})
     rel = [a for a in articles if (s["slug"] in ("advokat-po-228","zashchita-po-ugolovnym-delam") and "moratorium" not in a["slug"]) or (s["slug"]=="grazhdanskie-dela" and "moratorium" in a["slug"])]
-    write(f'/{s["slug"]}/', head(s["h1"]+' — Кулевский К.Ю.', s["desc"], f'/{s["slug"]}/', extra=jsonld(faq_ld)) + f'''
+    write(f'/{s["slug"]}/', head(meta_title(s["h1"],' — Кулевский К.Ю.'), s["desc"], f'/{s["slug"]}/', extra=jsonld(svc_ld)) + f'''
 <section class="page-head"><div class="wrap">
  <div class="crumbs"><a href="/">Главная</a> / <a href="/#services">Направления</a></div>
  <h1>{E(s["h1"])}</h1><p class="lead">{E(s["lead"])}</p>
@@ -338,12 +371,13 @@ for s in SERVICES:
 PAM_MAP = {'zaderzhali-rodstvennika':'zaderzhanie','obysk':'obysk','vyzvali-na-dopros':'dopros'}
 crim_cases = [c for c in CASES if c[0]=='crim']
 for x in SITUATIONS:
-    ld = [{"@context":"https://schema.org","@type":"Article","headline":x["h1"],"description":x["desc"],"author":AUTHOR_LD,"dateModified":"-".join(reversed(UPDATED.split("."))),"mainEntityOfPage":f"{SITE}/{x['slug']}/","inLanguage":"ru"}]
+    ld = [{"@context":"https://schema.org","@type":"Article","headline":x["h1"],"description":x["desc"],"author":AUTHOR_LD,"dateModified":"-".join(reversed(UPDATED.split("."))),"mainEntityOfPage":f"{SITE}/{x['slug']}/","inLanguage":"ru"},
+          breadcrumbs_ld([("Главная","/"),("Уголовная защита","/zashchita-po-ugolovnym-delam/"),(x["h1"],f"/{x['slug']}/")])]
     _fh, _fq = faq_block(x["slug"])
     _fq = _fq or faq_from_html(x["body"])
     if _fq: ld.append(_fq)
     cs = [c for c in crim_cases if ('76.2' in c[3])] if x["slug"]=="sudebnyy-shtraf" else crim_cases[:3]
-    write(f'/{x["slug"]}/', head(x["h1"]+' — адвокат в Санкт-Петербурге', x["desc"], f'/{x["slug"]}/', "article", jsonld(ld)) + f'''
+    write(f'/{x["slug"]}/', head(meta_title(x["h1"],' — адвокат в Санкт-Петербурге'), x["desc"], f'/{x["slug"]}/', "article", jsonld(ld)) + f'''
 <section class="page-head"><div class="wrap">
  <div class="crumbs"><a href="/">Главная</a> / <a href="/zashchita-po-ugolovnym-delam/">Уголовная защита</a></div>
  <h1>{E(x["h1"])}</h1><p class="lead">{E(x["lead"])}</p>
@@ -380,7 +414,7 @@ faq_ld = {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@typ
 n_crim = sum(1 for c in CASES if c[0] in ('crim','udo'))
 write('/', head('Адвокат в Санкт-Петербурге — Кулевский Константин Юрьевич',
  'Адвокат Кулевский К.Ю.: защита по уголовным делам, дела по ст. 228 УК РФ, гражданские и арбитражные споры в Санкт-Петербурге и Ленинградской области. Опыт более 10 лет.',
- '/', extra=jsonld(ORG)+jsonld(faq_ld)+'\n<link rel="preload" as="image" href="/assets/img/hero.webp?v=2" media="(min-width:821px)" type="image/webp">') + f'''
+ '/', extra=jsonld(ORG)+jsonld(faq_ld)+'\n<link rel="preload" as="image" href="/assets/img/hero.webp?v=2" media="(min-width:821px)" type="image/webp">\n<link rel="preload" as="image" href="/assets/img/hero-m.webp?v=3" media="(max-width:820px)" type="image/webp">') + f'''
 <section class="hero">
  <div class="wrap"><div class="hero__box">
   <span class="eyebrow">Адвокат · Санкт-Петербург и Ленинградская область</span>
@@ -422,7 +456,7 @@ write('/', head('Адвокат в Санкт-Петербурге — Куле�
 </div></section>
 
 <section class="section section--dark" id="about"><div class="wrap about">
- <figure class="about__photo">{pic("/assets/img/about","Адвокат Кулевский Константин Юрьевич", lazy=False, w=800, h=1147)}<figcaption>Адвокат Кулевский Константин Юрьевич</figcaption></figure>
+ <figure class="about__photo">{pic("/assets/img/about","Адвокат Кулевский Константин Юрьевич", lazy=True, w=800, h=1147)}<figcaption>Адвокат Кулевский Константин Юрьевич</figcaption></figure>
  <div class="about__text">
   <span class="eyebrow">Об адвокате</span>
   <h2>Ответственность перед теми, кто доверяет свою судьбу</h2>
@@ -512,16 +546,18 @@ for c in CASES:
     meta = CASE_META.get(ck) or CASE_META.get(title,'')
     det = CASE_DETAILS.get(ck) or CASE_DETAILS.get(title)
     h1 = title
-    ttl = f'{title} — {court}' if court else f'{title} — практика адвоката'
+    ttl = meta_title(title, f' — {court}' if court else ' — практика адвоката')
     desc = (text[:150].rsplit(' ',1)[0]+'…') if len(text)>155 else text
     svc = SVC_BY_CAT[cat]; svc_t = SVC_TITLES.get(svc,'')
     if cat=='crim' and ('228' in label): svc='advokat-po-228'; svc_t=SVC_TITLES[svc]
     same = [x for x in CASES if x[0]==cat and x is not c][:3]
     ls = ''.join(f'<li><a href="{E(u)}" target="_blank" rel="noopener nofollow">{E(t_)} ↗</a></li>' for t_,u in links)
     mm = ''.join(f'<h3>{E(h)}</h3><p>{b}</p>' for h,b in mech(c))
-    ld = {"@context":"https://schema.org","@type":"Article","headline":h1,"description":desc,"author":{"@type":"Person","name":"Кулевский Константин Юрьевич","jobTitle":"Адвокат"},"mainEntityOfPage":SITE+url,"image":f"{SITE}/assets/img/cases/{PHOTO[title+text]}.jpg","inLanguage":"ru"}
+    case_img = f"/assets/img/cases/{PHOTO[title+text]}.jpg?v={IMGV}"
+    ld = [{"@context":"https://schema.org","@type":"Article","headline":h1,"description":desc,"author":AUTHOR_LD,"publisher":{"@type":"Organization","name":"Адвокатский кабинет Кулевского К.Ю."},"mainEntityOfPage":SITE+url,"image":SITE+case_img,"inLanguage":"ru"},
+          breadcrumbs_ld([("Главная","/"),("Практика","/praktika/"),(h1,url)])]
     case_pages.append(url)
-    write(url, head(ttl, desc, url, "article", jsonld(ld)) + f'''
+    write(url, head(ttl, desc, url, "article", jsonld(ld), og_img=case_img, og_w=720, og_h=400) + f'''
 <section class="page-head"><div class="wrap">
  <div class="crumbs"><a href="/">Главная</a> / <a href="/praktika/">Практика</a></div>
  <span class="eyebrow">{CAT[cat]} · {E(label)}</span>
@@ -560,7 +596,7 @@ FILTERS = '''<div class="filters" role="group" aria-label="Фильтр прак
   <button data-f="udo" aria-pressed="false">УДО</button>
  </div>'''
 write('/praktika/', head('Судебная практика адвоката Кулевского К.Ю. — дела с судебными актами',
- 'Уголовные, гражданские и арбитражные дела адвоката Кулевского К.Ю. в Санкт-Петербурге и Ленинградской области: результат и ссылки на судебные акты для проверки.','/praktika/') + f'''
+ 'Уголовные, гражданские и арбитражные дела адвоката Кулевского К.Ю. в Санкт-Петербурге и Ленинградской области: результат и ссылки на судебные акты для проверки.','/praktika/', extra=jsonld(breadcrumbs_ld([("Главная","/"),("Практика","/praktika/")]))) + f'''
 <section class="page-head"><div class="wrap">
  <div class="crumbs"><a href="/">Главная</a> / Практика</div>
  <h1>Судебная практика</h1>
@@ -582,7 +618,7 @@ person_ld = {"@context":"https://schema.org","@type":"ProfilePage","mainEntity":
  "url":SITE+"/ob-advokate/","image":SITE+"/assets/img/about.jpg","sameAs":[TG,REG_LAWYER]}}
 write('/ob-advokate/', head('Адвокат Кулевский Константин Юрьевич — об адвокате, опыт и статус',
  'Адвокат Кулевский Константин Юрьевич: в статусе адвоката с 2015 года, реестровый № 47/1915 (АП Ленинградской области), адвокатский кабинет в Санкт-Петербурге. Образование, практика, публикации в СМИ.',
- '/ob-advokate/', "profile", jsonld(person_ld)) + f'''
+ '/ob-advokate/', "profile", jsonld([person_ld, breadcrumbs_ld([("Главная","/"),("Об адвокате","/ob-advokate/")])])) + f'''
 <section class="page-head"><div class="wrap">
  <div class="crumbs"><a href="/">Главная</a> / Об адвокате</div>
  <h1>Кулевский Константин Юрьевич</h1>
@@ -635,7 +671,7 @@ def legal(path, title, body):
 OPER = f'адвокат Кулевский Константин Юрьевич (реестровый номер {REG_NUM}), учредивший Адвокатский кабинет Кулевского Константина Юрьевича (Адвокатская палата Ленинградской области), адрес для корреспонденции: {ADDRESS}, e-mail: {EMAIL}'
 OPER_DAT = f'адвокату Кулевскому Константину Юрьевичу (реестровый номер {REG_NUM}), учредившему Адвокатский кабинет Кулевского Константина Юрьевича (Адвокатская палата Ленинградской области), адрес для корреспонденции: {ADDRESS}, e-mail: {EMAIL}'
 legal('/policy/','Политика обработки персональных данных', f'''
-<p><i>Редакция от {datetime.date.today().strftime("%d.%m.%Y")}</i></p>
+<p><i>Редакция от {POLICY_DATE}</i></p>
 <h2>1. Общие положения</h2>
 <p>1.1. Настоящая Политика определяет порядок обработки и меры по защите персональных данных посетителей сайта kulevsky.ru (далее — Сайт) и разработана в соответствии с Федеральным законом от 27.07.2006 № 152-ФЗ «О персональных данных».</p>
 <p>1.2. Оператор персональных данных — {OPER} (далее — Оператор).</p>
@@ -704,7 +740,8 @@ _calc_faq = [
   "Лицо, впервые совершившее преступление по ст. 198 или 199 УК РФ, освобождается от уголовной ответственности, если полностью возместит ущерб бюджету (ст. 76.1 УК РФ)."),
 ]
 _calc_ld = [{"@context":"https://schema.org","@type":"WebApplication","name":"Калькулятор размера наркотиков и ущерба по УК РФ","url":SITE+CALC_URL,"applicationCategory":"UtilityApplication","operatingSystem":"Any","inLanguage":"ru","author":AUTHOR_LD,"offers":{"@type":"Offer","price":"0","priceCurrency":"RUB"}},
-            {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in _calc_faq]}]
+            {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in _calc_faq]},
+            breadcrumbs_ld([("Главная","/"),("Уголовная защита","/zashchita-po-ugolovnym-delam/"),("Калькулятор размера и сроков по УК и УПК РФ",CALC_URL)])]
 write(CALC_URL, head('Калькулятор размера и сроков: наркотики, ущерб, взятки, налоги, апелляция, давность, судимость', 'Какой размер по УК РФ (ст. 228, 158, 159, 198, 199, 290) и какая часть статьи; до какого числа подать апелляцию и кассацию, когда истекает давность и погашается судимость. Бесплатно.', CALC_URL, "website", jsonld(_calc_ld)) + f"""
 <section class="page-head"><div class="wrap">
  <div class="crumbs"><a href="/">Главная</a> / <a href="/zashchita-po-ugolovnym-delam/">Уголовная защита</a></div>
@@ -761,11 +798,27 @@ write(CALC_URL, head('Калькулятор размера и сроков: н�
  </aside>
 </div></section>
 <script>window.CALC={_calc_data};</script>
-<script src="/assets/js/calc.js?v=3" defer></script>
+<script src="/assets/js/calc.js?v={CALC_JS_V}" defer></script>
 """ + contacts_section() + foot())
 
 # ---------- sitemap, robots ----------
-urls = ['/','/articles/','/praktika/','/ob-advokate/',CALC_URL]+case_pages+[f'/{s["slug"]}/' for s in SERVICES]+[f'/{x["slug"]}/' for x in SITUATIONS]+[f'/{a["slug"]}/' for a in articles]+['/policy/','/soglasie/']
-open(OUT+'/sitemap.xml','w',encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f' <url><loc>{SITE}{u}</loc><lastmod>{TODAY}</lastmod></url>\n' for u in urls)+'</urlset>\n')
+def git_date(rel):
+    try:
+        out = subprocess.check_output(['git', 'log', '-1', '--format=%cs', '--', rel], text=True, stderr=subprocess.DEVNULL).strip()
+        if out: return out
+    except Exception:
+        pass
+    return TODAY
+
+D_ART, D_DATA, D_CALC, D_BUILD = git_date('build/articles.py'), git_date('build/data.py'), git_date('build/calc.py'), git_date('build/build.py')
+urls_dates = (
+    [('/', max(D_DATA, D_BUILD)), ('/articles/', D_ART), ('/praktika/', D_DATA), ('/ob-advokate/', D_DATA), (CALC_URL, D_CALC)]
+    + [(u, D_DATA) for u in case_pages]
+    + [(f'/{s["slug"]}/', D_DATA) for s in SERVICES]
+    + [(f'/{x["slug"]}/', D_DATA) for x in SITUATIONS]
+    + [(f'/{a["slug"]}/', D_ART) for a in articles]
+    + [('/policy/', D_BUILD), ('/soglasie/', D_BUILD)]
+)
+open(OUT+'/sitemap.xml','w',encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f' <url><loc>{SITE}{u}</loc><lastmod>{lm}</lastmod></url>\n' for u,lm in urls_dates)+'</urlset>\n')
 open(OUT+'/robots.txt','w').write(f'User-agent: *\nDisallow: /send.php\nDisallow: /config.php\n\nSitemap: {SITE}/sitemap.xml\n')
-print('pages:',len(urls)+1)
+print('pages:',len(urls_dates)+1)

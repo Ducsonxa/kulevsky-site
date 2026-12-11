@@ -13,7 +13,16 @@ $STATE  = $HOME . '/.deploy_sha';
 $LOG    = $HOME . '/deploy.log';
 $SKIP   = ['config.php'];
 
-function logmsg($m) { global $LOG; file_put_contents($LOG, date('Y-m-d H:i:s') . ' ' . $m . "\n", FILE_APPEND); }
+function logmsg($m) {
+    global $LOG;
+    file_put_contents($LOG, date('Y-m-d H:i:s') . ' ' . $m . "\n", FILE_APPEND);
+    if (is_file($LOG) && filesize($LOG) > 204800) {
+        $lines = @file($LOG, FILE_IGNORE_NEW_LINES);
+        if (is_array($lines) && count($lines) > 500) {
+            file_put_contents($LOG, implode("\n", array_slice($lines, -500)) . "\n");
+        }
+    }
+}
 function http_get($url, $file = null) {
     $ch = curl_init($url);
     $opts = [CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 120, CURLOPT_USERAGENT => 'kulevsky-deploy',
@@ -29,6 +38,10 @@ function http_get($url, $file = null) {
 
 // Не запускать из браузера
 if (php_sapi_name() !== 'cli') { http_response_code(403); exit; }
+
+// Защита от наложения запусков CRON
+$lockFp = fopen($HOME . '/.deploy.lock', 'c');
+if (!$lockFp || !flock($lockFp, LOCK_EX | LOCK_NB)) exit(0);
 
 /* ================= Черновики: уведомление и одобрение через Telegram-бот =================
  * Ветки draft/* (черновики статей и фото, их готовят запланированные задачи Claude)
@@ -231,18 +244,6 @@ function weekly_report($force = false) {
     if (!empty($r['ok'])) { if (!$force) file_put_contents($mark, $week); logmsg('сводка отправлена'); }
 }
 
-// первая пробная сводка — один раз сразу после установки
-if (!is_file($HOME . '/.report_first_ym2')) { @file_put_contents($HOME . '/.report_first_ym2', date('c')); weekly_report(true); }
-
-/* Разовая выгрузка статистики для анализа: результат лежит в папке сайта под случайным именем 30 минут, потом удаляется */
-$SK = 'stats-cf035f292a77b7a23e794b82';
-if (is_file($HOME . '/tools/ym_month.php') && !is_file($HOME . '/.' . $SK)) {
-    @file_put_contents($HOME . '/.' . $SK, date('c'));
-    require_once $HOME . '/tools/ym_month.php';
-    @file_put_contents($TARGET . '/' . $SK . '.json', json_encode(stats_main(31), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
-    logmsg('выгрузка статистики готова');
-}
-foreach (glob($TARGET . '/stats-*.json') ?: [] as $f) if (time() - filemtime($f) > 1800) @unlink($f);
 weekly_report(($argv[1] ?? '') === 'report');
 if (($argv[1] ?? '') === 'report') exit;
 
@@ -263,6 +264,7 @@ if ($code !== 200) { logmsg("скачивание архива: HTTP $code"); @u
 $zip = new ZipArchive();
 if ($zip->open($zipFile) !== true) { logmsg('архив не открылся'); exit(1); }
 $n = 0;
+$newFiles = [];
 for ($i = 0; $i < $zip->numFiles; $i++) {
     $name = $zip->getNameIndex($i);
     $pos = strpos($name, '/site/');
@@ -276,8 +278,28 @@ for ($i = 0; $i < $zip->numFiles; $i++) {
     file_put_contents($dest . '.tmp', $zip->getFromIndex($i));
     rename($dest . '.tmp', $dest);
     @chmod($dest, 0644);
+    $newFiles[] = $rel;
     $n++;
 }
+// Удаляем файлы, исчезнувшие из site/ в репозитории
+$manifestFile = $HOME . '/.deploy_files.json';
+$oldFiles = is_file($manifestFile) ? (json_decode(@file_get_contents($manifestFile), true) ?: []) : [];
+$removed = 0;
+if ($oldFiles) {
+    $newSet = array_flip($newFiles);
+    foreach ($oldFiles as $rel) {
+        if (isset($newSet[$rel]) || in_array($rel, $SKIP, true) || strpos($rel, '..') !== false) continue;
+        $gone = $TARGET . '/' . $rel;
+        if (is_file($gone) && @unlink($gone)) {
+            $removed++;
+            $dir = dirname($gone);
+            while ($dir !== $TARGET && is_dir($dir) && @rmdir($dir)) {
+                $dir = dirname($dir);
+            }
+        }
+    }
+}
+file_put_contents($manifestFile, json_encode($newFiles, JSON_UNESCAPED_UNICODE));
 // deploy.php обновляет сам себя из build/deploy.php репозитория
 for ($i = 0; $i < $zip->numFiles; $i++) {
     $nm = $zip->getNameIndex($i);
@@ -295,4 +317,4 @@ for ($i = 0; $i < $zip->numFiles; $i++) {
 $zip->close();
 @unlink($zipFile);
 file_put_contents($STATE, $sha);
-logmsg("обновлено до " . substr($sha, 0, 7) . ", файлов: $n");
+logmsg("обновлено до " . substr($sha, 0, 7) . ", файлов: $n" . ($removed ? ", удалено: $removed" : ""));

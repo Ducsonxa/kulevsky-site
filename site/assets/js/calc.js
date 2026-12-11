@@ -24,7 +24,8 @@ var __sent={};function calcTrack(k,v){var key=k+'|'+v;if(__sent[key])return;__se
       '<li' + (k === 'large' ? ' class="on"' : '') + '>крупный — свыше ' + fmt(d[2]) + ' г</li>' +
       '<li' + (k === 'xl' ? ' class="on"' : '') + '>особо крупный — свыше ' + fmt(d[3]) + ' г</li></ul>';
     res.innerHTML = '<div class="calc__lvl calc__lvl--' + k + '">' + esc(s[0]) + '</div>' +
-      '<p>' + esc(s[1]) + '</p>' + (d[4] ? '<p class="calc__small">Для этого вещества: ' + esc(d[4]) + '.</p>' : '') + scale;
+      '<p>' + esc(s[1]) + '</p>' + (d[4] ? '<p class="calc__small">Для этого вещества: ' + esc(d[4]) + '.</p>' : '') + scale +
+      ((k === 'large' || k === 'xl') ? '<div class="calc__cta"><a href="#contacts">Обсудить экспертизу и защиту →</a></div>' : '');
   }
 
   function money() {
@@ -40,7 +41,8 @@ var __sent={};function calcTrack(k,v){var key=k+'|'+v;if(__sent[key])return;__se
       return '<li' + (st === step ? ' class="on"' : '') + '>' + esc(st[2]) + ': ' + (st[1] === 'ge' ? 'от ' : 'свыше ') + fmt(st[0]) + ' ₽</li>';
     }).join('') + '</ul>';
     res.innerHTML = '<div class="calc__lvl">' + esc(step[2]) + '</div><p>' + esc(step[3]) + '</p>' + scale +
-      '<p class="calc__small">' + esc(m[2]) + '</p>';
+      '<p class="calc__small">' + esc(m[2]) + '</p>' +
+      (step !== m[1][0] ? '<div class="calc__cta"><a href="#contacts">Оценить риски с адвокатом →</a></div>' : '');
   }
 
   function run() { if (mode === 'term') return; mode === 'drug' ? drug() : money(); }
@@ -101,7 +103,8 @@ var __sent={};function calcTrack(k,v){var key=k+'|'+v;if(__sent[key])return;__se
     var st = left < 0 ? '<p><b>Срок уже истёк.</b> Его можно восстановить, если пропуск был по уважительной причине.</p>' : left <= 3 ? '<p><b>Осталось ' + left + ' дн.</b> — откладывать нельзя.</p>' : '<p>Осталось ' + left + ' дн.</p>';
     return '<div class="calc__lvl">' + esc(title) + ' ' + fmt(d) + ' (' + WD[d.getDay()] + ')</div>' + st +
       (moved ? '<p class="calc__small">Последний день срока (' + fmt(orig) + ') — нерабочий, поэтому срок переносится на следующий рабочий день.</p>' : '') +
-      '<p class="calc__small">' + esc(note) + '</p>';
+      '<p class="calc__small">' + esc(note) + '</p>' +
+      (left <= 3 ? '<div class="calc__cta"><a href="#contacts">Срок поджимает — обсудить подачу жалобы →</a></div>' : '');
   }
 
   function setup() {

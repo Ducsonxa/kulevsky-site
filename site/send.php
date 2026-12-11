@@ -9,12 +9,34 @@ header('X-Content-Type-Options: nosniff');
 
 $cfg = require __DIR__ . '/config.php';
 
-function out($ok, $code = 200) { http_response_code($code); echo json_encode(['ok' => $ok]); exit; }
+function out($ok, $code = 200, $err = null) {
+    http_response_code($code);
+    $res = ['ok' => $ok];
+    if ($err !== null) $res['err'] = $err;
+    echo json_encode($res, JSON_UNESCAPED_UNICODE);
+    exit;
+}
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') out(false, 405);
 
+// Проверка Origin (если заголовок передан)
+if (!empty($_SERVER['HTTP_ORIGIN'])) {
+    $host = strtolower(parse_url($_SERVER['HTTP_ORIGIN'], PHP_URL_HOST) ?? '');
+    if ($host !== 'kulevsky.ru' && $host !== 'www.kulevsky.ru') out(false, 403);
+}
+
 // Защита от ботов: скрытое поле должно быть пустым
 if (!empty($_POST['website'])) out(true);
+
+// Rate limit: не более 5 заявок с одного IP за 10 минут
+$ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+$rlFile = sys_get_temp_dir() . '/kulevsky_rl_' . md5($ip) . '.json';
+$now = time();
+$hits = is_file($rlFile) ? (json_decode(@file_get_contents($rlFile), true) ?: []) : [];
+$hits = array_values(array_filter($hits, fn($t) => is_int($t) && ($now - $t) < 600));
+if (count($hits) >= 5) {
+    out(false, 429, 'Слишком много заявок. Пожалуйста, позвоните по телефону +7 (981) 818-01-14.');
+}
 
 $clean = function ($v, $max) {
     $v = trim((string)$v);
@@ -70,6 +92,10 @@ if (!empty($cfg['mail_to'])) {
 }
 
 // счётчик заявок для еженедельной сводки: дата, выбранная ситуация и срочность — без данных людей
-if ($sent) @file_put_contents(dirname(__DIR__, 2) . '/.leads.log', date('c') . '|' . str_replace('|', ' ', $situation ?: '—') . '|' . ($urgent ? 'срочно' : '') . "\n", FILE_APPEND);
+if ($sent) {
+    $hits[] = $now;
+    @file_put_contents($rlFile, json_encode($hits));
+    @file_put_contents(dirname(__DIR__, 2) . '/.leads.log', date('c') . '|' . str_replace('|', ' ', $situation ?: '—') . '|' . ($urgent ? 'срочно' : '') . "\n", FILE_APPEND);
+}
 
 out($sent, $sent ? 200 : 500);

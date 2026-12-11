@@ -1,13 +1,15 @@
 (function(){
   var d=document;
-  // WebP
-  var c=d.createElement('canvas');
-  if(c.getContext && c.toDataURL('image/webp').indexOf('data:image/webp')===0){d.documentElement.classList.add('webp');}
 
   // Мобильное меню
   var h=d.querySelector('.header'), b=d.querySelector('.burger');
-  if(b){b.addEventListener('click',function(){var o=h.classList.toggle('open');b.setAttribute('aria-expanded',o);});
-    h.querySelectorAll('.nav a').forEach(function(a){a.addEventListener('click',function(){h.classList.remove('open');b.setAttribute('aria-expanded','false');});});}
+  if(b){
+    var closeNav=function(){h.classList.remove('open');b.setAttribute('aria-expanded','false');};
+    b.addEventListener('click',function(){var o=h.classList.toggle('open');b.setAttribute('aria-expanded',o);});
+    h.querySelectorAll('.nav a').forEach(function(a){a.addEventListener('click',closeNav);});
+    d.addEventListener('keydown',function(e){if(e.key==='Escape'&&h.classList.contains('open')){closeNav();b.focus();}});
+    d.addEventListener('click',function(e){if(h.classList.contains('open')&&!h.contains(e.target))closeNav();});
+  }
 
   // Фильтр практики
   var fb=d.querySelectorAll('.filters button'), cases=d.querySelectorAll('.case'), more=d.querySelector('.cases__more button'), LIMIT=9, expanded=!!d.querySelector('.cases[data-all]');
@@ -85,17 +87,31 @@
       m.className='form__msg';
       var tel=f.phone.value.replace(/\D/g,'');
       if(tel.length<11){m.textContent='Укажите номер телефона полностью.';m.classList.add('err');f.phone.focus();return;}
-      if(!f.consent.checked){m.textContent='Нужно согласие на обработку персональных данных.';m.classList.add('err');return;}
+      if(!f.consent.checked){m.textContent='Нужно согласие на обработку персональных данных.';m.classList.add('err');f.consent.focus();return;}
+      var sit=(f.querySelector('input[name=situation]:checked')||{}).value||'без выбора ситуации';
       btn.disabled=true;btn.textContent='Отправляем…';
       fetch(f.action,{method:'POST',body:new FormData(f),headers:{'Accept':'application/json'}})
         .then(function(r){return r.json().catch(function(){return {ok:r.ok};});})
         .then(function(j){
           if(j&&j.ok){f.reset();m.textContent='Заявка отправлена. Адвокат свяжется с вами в ближайшее время.';m.classList.add('ok');
-            if(window.ym){try{ym(96344937,'reachGoal','lead');}catch(_){}}ymp({form:{sent:(f.querySelector('input[name=situation]:checked')||{}).value||'без выбора ситуации'}});}
+            if(window.ym){try{ym(96344937,'reachGoal','lead');}catch(_){}}ymp({form:{sent:sit}});}
+          else if(j&&j.err){m.textContent=j.err;m.classList.add('err');}
           else{throw 0;}
         })
         .catch(function(){m.innerHTML='Не удалось отправить. Позвоните: <a href="tel:+79818180114">+7 (981) 818-01-14</a>';m.classList.add('err');})
         .finally(function(){btn.disabled=false;btn.textContent='Отправить заявку';});
+    });
+  });
+
+  // Карта по клику (фасад)
+  d.querySelectorAll('.map-facade button[data-src]').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var box=btn.closest('.map-facade'); if(!box) return;
+      var ifr=d.createElement('iframe');
+      ifr.className='map';
+      ifr.title=box.dataset.title||'Карта: ул. Коллонтай, 3';
+      ifr.src=btn.dataset.src;
+      box.replaceWith(ifr);
     });
   });
 
