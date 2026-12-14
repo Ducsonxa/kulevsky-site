@@ -138,8 +138,8 @@ function delta($a, $b) { if (!$b) return ''; $p = round(($a - $b) / $b * 100); r
 function log_stats($from, $to) {
     global $HOME;
     $files = array_merge(glob($HOME . '/logs/*kulevsky*access*') ?: [], glob($HOME . '/logs/*/*kulevsky*access*') ?: []);
-    $vis = []; $pv = 0; $refs = []; $pages = [];
-    $bot = '~bot|spider|crawl|slurp|curl|wget|python|go-http|java/|php/|monitor|preview|headless|lighthouse|scan|http-client|okhttp|axios~i';
+    $vis = []; $pv = 0; $refs = []; $pages = []; $hasAsset = []; $hits = [];
+    $bot = '~bot|spider|crawl|slurp|curl|wget|python|go-http|java/|php/|monitor|preview|headless|lighthouse|scan|http-client|okhttp|axios|whatsapp|telegram|vkshare|facebookexternalhit|facebot|claude-web|anthropic|openai|perplexity|bytespider|scrapy|node-fetch|undici|libwww|lwp-|zgrab|censys|ahrefs|semrush|mj12|petal|dataprovider|netcraft|uptimerobot|pingdom|statuscake|playwright|puppeteer|selenium~i';
     foreach ($files as $f) {
         if (filemtime($f) < $from) continue;
         $h = substr($f, -3) === '.gz' ? @gzopen($f, 'r') : @fopen($f, 'r'); if (!$h) continue;
@@ -147,16 +147,24 @@ function log_stats($from, $to) {
         while (($line = $gz ? gzgets($h) : fgets($h)) !== false) {
             if (!preg_match('~^(\S+) \S+ \S+ \[([^\]]+)\] "GET (\S+) [^"]*" (\d{3}) \S+ "([^"]*)" "([^"]*)"~', $line, $m)) continue;
             [, $ip, $dt, $path, $st, $ref, $ua] = $m;
-            if ($st !== '200' || preg_match($bot, $ua)) continue;
-            $p = strtok($path, '?');
-            if (!preg_match('~(/|\.html)$~', $p)) continue;
+            if (($st !== '200' && $st !== '304') || $ua === '' || $ua === '-' || strpos($ua, 'Mozilla/') !== 0 || preg_match($bot, $ua)) continue;
             $t = strtotime(str_replace('/', ' ', preg_replace('~:~', ' ', $dt, 1)));
             if ($t === false || $t < $from || $t >= $to) continue;
-            $pv++; $vis[$ip . '|' . $ua] = 1; $pages[$p] = ($pages[$p] ?? 0) + 1;
-            $host = parse_url($ref, PHP_URL_HOST);
-            if ($host && stripos($host, 'kulevsky.ru') === false) { $host = preg_replace('~^www\.~', '', $host); $refs[$host] = ($refs[$host] ?? 0) + 1; }
+            $p = strtok($path, '?');
+            if (strpos($p, '/assets/') === 0 || $p === '/favicon.ico' || $p === '/site.webmanifest') {
+                $hasAsset[$ip] = true;
+                continue;
+            }
+            if ($st !== '200' || $p === '/404.html' || !preg_match('~(/|\.html)$~', $p)) continue;
+            $hits[] = [$ip, $ua, $p, $ref];
         }
         $gz ? gzclose($h) : fclose($h);
+    }
+    foreach ($hits as [$ip, $ua, $p, $ref]) {
+        if (empty($hasAsset[$ip])) continue;
+        $pv++; $vis[$ip . '|' . $ua] = 1; $pages[$p] = ($pages[$p] ?? 0) + 1;
+        $host = parse_url($ref, PHP_URL_HOST);
+        if ($host && stripos($host, 'kulevsky.ru') === false) { $host = preg_replace('~^www\.~', '', $host); $refs[$host] = ($refs[$host] ?? 0) + 1; }
     }
     arsort($refs); arsort($pages);
     return ['visitors' => count($vis), 'pageviews' => $pv, 'refs' => array_slice($refs, 0, 5, true), 'pages' => array_slice($pages, 0, 5, true), 'files' => count($files)];
