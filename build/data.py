@@ -3,7 +3,7 @@
 
 PHONE = "+7 (981) 818-01-14"
 PHONE_RAW = "+79818180114"
-EMAIL = "8180114@gmail.com"
+EMAIL = "advokat@kulevsky.ru"
 ADDRESS = "г. Санкт-Петербург, ул. Коллонтай, д. 3"
 TG = "https://t.me/kulevsky"
 VK = "https://vk.com/kulevsky"
