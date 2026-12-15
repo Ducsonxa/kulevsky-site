@@ -84,11 +84,14 @@ if (!empty($cfg['tg_token']) && !empty($cfg['tg_chat_id'])) {
 
 // 2. E-mail
 if (!empty($cfg['mail_to'])) {
-    $subject = '=?UTF-8?B?' . base64_encode('Заявка с сайта: ' . $phone) . '?=';
-    $headers = "MIME-Version: 1.0\r\n"
-             . "Content-Type: text/plain; charset=UTF-8\r\n"
-             . "From: " . $cfg['mail_from'] . "\r\n";
-    if (@mail($cfg['mail_to'], $subject, $text, $headers)) $sent = true;
+    $fromAddr = trim((string)($cfg['mail_from'] ?? 'advokat@kulevsky.ru'));
+    $fromName = trim((string)($cfg['mail_from_name'] ?? 'Адвокат Кулевский К.Ю.'));
+    $fromHdr  = '=?UTF-8?B?' . base64_encode($fromName) . '?= <' . $fromAddr . '>';
+    $subject  = '=?UTF-8?B?' . base64_encode('Заявка с сайта: ' . $phone) . '?=';
+    $headers  = "MIME-Version: 1.0\r\n"
+              . "Content-Type: text/plain; charset=UTF-8\r\n"
+              . "From: " . $fromHdr . "\r\n";
+    if (@mail($cfg['mail_to'], $subject, $text, $headers, '-f ' . $fromAddr)) $sent = true;
 }
 
 // счётчик заявок для еженедельной сводки: дата, выбранная ситуация и срочность — без данных людей
