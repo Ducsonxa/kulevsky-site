@@ -53,9 +53,14 @@ def head(title, desc, path, og_type="website", extra="", og_img=None, og_w=1200,
 <meta property="og:description" content="{E(desc)}">
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{img}">
+<meta property="og:image:secure_url" content="{img}">
+<meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="{og_w}">
 <meta property="og:image:height" content="{og_h}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{E(title)}">
+<meta name="twitter:description" content="{E(desc)}">
+<meta name="twitter:image" content="{img}">
 <meta name="theme-color" content="#0f0f11">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" as="font" href="/assets/fonts/forum.woff" type="font/woff" crossorigin>
